@@ -133,6 +133,13 @@
     .report-tabs { display:flex; gap:7px; margin-bottom:15px; padding:5px; border:1px solid var(--line); border-radius:12px; background:#e9ede7 }
     .report-tabs button { min-height:39px; flex:1; border:0; border-radius:8px; color:var(--muted); background:transparent; font-size:10px; font-weight:800; cursor:pointer }
     .report-tabs button.active { color:#fff; background:var(--green); box-shadow:0 4px 12px rgba(18,63,50,.18) }
+    .report-date-controls { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:15px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--paper); box-shadow:var(--shadow) }
+    .report-date-fields { display:flex; align-items:end; flex-wrap:wrap; gap:10px }
+    .report-date-fields label { min-width:155px; margin:0 }
+    .report-date-fields input { height:38px; font-size:10px }
+    .report-presets { display:flex; flex-wrap:wrap; gap:6px }
+    .report-presets button { min-height:34px; padding:0 11px; border:1px solid #ccd5ca; border-radius:8px; color:var(--green); background:#fff; font-size:9px; font-weight:750; cursor:pointer }
+    .report-presets button:hover { border-color:var(--green2); background:#edf3ee }
     .report-sheet { max-width:920px; margin:0 auto; padding:0; overflow:hidden }
     .report-title { padding:24px 26px 19px; border-bottom:1px solid var(--line); text-align:center }
     .report-title h3 { margin:0 0 5px; font:500 24px Georgia,serif }
@@ -165,6 +172,15 @@
     .contact-summary span b { margin-top:4px; font:500 21px Georgia,serif }
     .contact-name { display:flex; align-items:center; gap:10px }
     .contact-avatar { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; color:#fff; background:var(--green2); font-size:9px; font-weight:800 }
+    .contact-activity-link { margin-left:4px; padding:2px 0; border:0; border-bottom:1px solid currentColor; color:var(--green2); background:transparent; font-size:8px; font-weight:800; cursor:pointer; white-space:nowrap }
+    .contact-activity-link:hover { color:var(--green) }
+    .activity-link-row { width:100%; min-height:52px; display:grid; grid-template-columns:85px 1fr auto; align-items:center; gap:12px; padding:8px 12px; border:0; border-bottom:1px solid var(--line); color:var(--ink); background:#fff; text-align:left; cursor:pointer }
+    .activity-link-row:last-child { border-bottom:0 }
+    .activity-link-row:hover { background:#f4f6f2 }
+    .activity-link-row small { color:var(--muted); font-size:8px }
+    .activity-link-row span b,.activity-link-row span small { display:block }
+    .activity-link-row span small { margin-top:3px }
+    .activity-kind { padding:5px 7px; border-radius:99px; color:#315f50; background:#e2eee8; font-size:8px; font-weight:800; text-align:center; text-transform:capitalize }
     .contact-row { cursor:pointer }
     .contact-row:hover { background:#f5f6f1 }
     .record-row { cursor:pointer }
@@ -278,6 +294,8 @@
       .line-row { grid-template-columns:1fr }
       .line-row .remove-line { justify-self:end }
       .line-total { justify-content:flex-start }
+      .report-date-controls,.report-date-fields { align-items:stretch; flex-direction:column }
+      .report-date-fields label { min-width:0 }
       .panel { padding-inline:17px }
       .account-panel { padding:0 }
     }
@@ -448,6 +466,8 @@
       let query = "";
       let contactFilter = "all";
       let reportView = "profit-loss";
+      let reportStart = today().slice(0,4)+"-01-01";
+      let reportEnd = today();
       async function save() {
         if (!cloud || !currentUser) throw new Error("You are not signed in.");
         setSync("syncing","Saving…");
@@ -754,6 +774,33 @@
         </tbody></table></div>`:'<div class="empty">No journal entries yet. Post a balanced entry to begin.</div>'}</section>`;
       }
 
+      function contactActivity(person) {
+        const matches=value=>String(value||"").trim().toLowerCase()===person.name.trim().toLowerCase();
+        const contains=value=>String(value||"").toLowerCase().includes(person.name.trim().toLowerCase());
+        const invoices=state.invoices.filter(item=>matches(item.customer));
+        const expenses=state.expenses.filter(item=>matches(item.payee||item.vendor));
+        const invoiceIds=new Set(invoices.map(item=>Number(item.id))),expenseIds=new Set(expenses.map(item=>Number(item.id)));
+        let transactions=state.transactions.filter(item=>(item.source==="invoice"&&invoiceIds.has(Number(item.source_id)))||(item.source==="expense"&&expenseIds.has(Number(item.source_id)))||contains(item.description));
+        const transactionIds=new Set(transactions.map(item=>Number(item.id)));
+        const journals=state.journals.filter(item=>!item.voided_at&&!item.system_hidden&&((item.source==="invoice"&&invoiceIds.has(Number(item.source_id)))||(item.source==="expense"&&expenseIds.has(Number(item.source_id)))||(item.source==="transaction"&&transactionIds.has(Number(item.source_id)))||contains(item.memo)||journalLines(item).some(line=>contains(line.description))));
+        const journalIds=new Set(journals.map(item=>Number(item.id)));
+        transactions=[...new Map([...transactions,...state.transactions.filter(item=>item.source==="journal"&&journalIds.has(Number(item.source_id)))].map(item=>[Number(item.id),item])).values()];
+        return [
+          ...invoices.map(item=>({kind:"invoice",id:item.id,date:item.issue_date,title:item.number,detail:`Invoice to ${item.customer}`,amount:item.amount_cents,direction:"in"})),
+          ...expenses.map(item=>({kind:"expense",id:item.id,date:item.expense_date,title:item.description,detail:`Paid to ${item.payee||item.vendor}`,amount:item.amount_cents,direction:"out"})),
+          ...transactions.map(item=>({kind:"transaction",id:item.id,date:item.transaction_date,title:item.description,detail:item.direction==="in"?"Money in":"Money out",amount:item.amount_cents,direction:item.direction})),
+          ...journals.map(item=>({kind:"journal",id:item.id,date:item.entry_date,title:item.reference||"Journal entry",detail:item.memo,amount:journalTotals(item).debit,direction:""}))
+        ].sort((a,b)=>b.date.localeCompare(a.date));
+      }
+
+      function openContactActivity(contactId) {
+        const person=state.contacts.find(item=>Number(item.id)===Number(contactId));if(!person)return;
+        const activity=contactActivity(person);
+        const invoiced=activity.filter(item=>item.kind==="invoice").reduce((sum,item)=>sum+item.amount,0);
+        const spent=activity.filter(item=>item.kind==="expense").reduce((sum,item)=>sum+item.amount,0);
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal wide" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${esc(person.name)}</h2><p>${titleCase(person.type)} · Complete transaction history</p></div><button class="close" data-close>×</button></div><div style="padding:22px 24px"><div class="summary"><article class="card"><span class="card-label">Associated records</span><strong>${activity.length}</strong></article><article class="card"><span class="card-label">Invoices</span><strong>${cash(invoiced)}</strong></article><article class="card"><span class="card-label">Expenses</span><strong>${cash(spent)}</strong></article></div><div class="entry-lines">${activity.length?activity.map(item=>`<button class="activity-link-row" data-open-activity="${item.kind}" data-activity-id="${item.id}"><span class="activity-kind">${esc(item.kind)}</span><span><b>${esc(item.title)}</b><small>${date(item.date)} · ${esc(item.detail)}</small></span><b class="amount ${item.direction}">${item.direction==="out"?"−":item.direction==="in"?"+":""}${cash(item.amount,true)}</b></button>`).join(""):'<div class="empty">No associated transactions yet.</div>'}</div><div class="form-actions"><button class="secondary" data-edit-contact="${person.id}">Edit contact</button><button class="primary" data-close>Close</button></div></div></section></div>`;
+      }
+
       function contacts() {
         const types=["employee","vendor","customer","partner"];
         let items=filtered(state.contacts.slice().sort((a,b)=>a.name.localeCompare(b.name)));
@@ -764,7 +811,7 @@
         </section>
         <section class="panel"><div class="panel-head"><div><p class="kicker">People & companies</p><h3>${contactFilter==="all"?"All contacts":titleCase(contactFilter)+"s"}</h3></div><button class="secondary" data-contact-filter="all">Show all</button></div>
         ${items.length?`<div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Company / role</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody>
-        ${items.map(person=>`<tr class="contact-row" tabindex="0" data-edit-contact="${person.id}"><td><div class="contact-name"><span class="contact-avatar">${esc(person.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase())}</span><b>${esc(person.name)}</b></div></td><td><span class="type-pill">${esc(person.type)}</span></td><td>${esc(person.company||person.role||"—")}</td><td>${esc(person.email||"—")}</td><td>${esc(person.phone||"—")}</td><td>${esc(person.status||"Active")}</td></tr>`).join("")}
+        ${items.map(person=>{const activityCount=contactActivity(person).length;return`<tr class="contact-row" tabindex="0" data-edit-contact="${person.id}"><td><div class="contact-name"><span class="contact-avatar">${esc(person.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase())}</span><b>${esc(person.name)}</b><button class="contact-activity-link" data-contact-activity="${person.id}">Transactions (${activityCount})</button></div></td><td><span class="type-pill">${esc(person.type)}</span></td><td>${esc(person.company||person.role||"—")}</td><td>${esc(person.email||"—")}</td><td>${esc(person.phone||"—")}</td><td>${esc(person.status||"Active")}</td></tr>`}).join("")}
         </tbody></table></div>`:'<div class="empty">No contacts here yet. Add an employee, vendor, customer, or partner.</div>'}</section>`;
       }
 
@@ -775,9 +822,9 @@
         <section class="account-grid">${groups.map(group=>{const list=items.filter(a=>a.type===group);if(!list.length)return"";return`<article class="panel account-panel"><div class="account-head"><span class="account-letter">${group[0].toUpperCase()}</span><div><h3>${group}</h3><small>${list.length} account${list.length===1?"":"s"}</small></div><b class="account-total">${cash(list.reduce((sum,item)=>sum+accountBalance(item),0))}</b></div>${list.map(a=>`<div class="account-row clickable" tabindex="0" data-open-account="${a.id}"><span class="code">${esc(a.code)}</span><b>${esc(a.name)}</b><span>${cash(accountBalance(a),true)}</span></div>`).join("")}</article>`}).join("")||'<div class="empty">No accounts match your search.</div>'}</section>`;
       }
 
-      function reportAccountBalance(item) {
-        let balance=Number(item.balance_cents)||0;
-        (state.journals||[]).filter(entry=>entry.entry_date<=today()).forEach(entry=>{
+      function reportAccountBalance(item,{start=null,end=reportEnd,includeOpening=true}={}) {
+        let balance=includeOpening?(Number(item.balance_cents)||0):0;
+        (state.journals||[]).filter(entry=>entry.entry_date<=end&&(!start||entry.entry_date>=start)).forEach(entry=>{
           journalLines(entry).forEach(line=>{
             if(Number(line.account_id)!==Number(item.id))return;
             balance+=(item.normal_balance==="credit"?-1:1)*Number(line.debit_cents||0);
@@ -788,32 +835,37 @@
         return balance*(item.normal_balance===expectedNormal?1:-1);
       }
 
-      function reportRows(items) {
-        return items.map(item=>`<button class="report-row" data-open-account="${item.id}"><span class="code">${esc(item.code)}</span><span>${esc(item.name)}</span><span class="report-amount">${cash(reportAccountBalance(item),true)}</span></button>`).join("");
+      function reportRows(items,balanceFor) {
+        return items.map(item=>`<button class="report-row" data-open-account="${item.id}"><span class="code">${esc(item.code)}</span><span>${esc(item.name)}</span><span class="report-amount">${cash(balanceFor(item),true)}</span></button>`).join("");
       }
 
       function reports() {
         const byType=type=>state.accounts.filter(item=>item.type===type).sort((a,b)=>a.code.localeCompare(b.code));
         const income=byType("income"),expense=byType("expense"),assets=byType("asset"),liabilities=byType("liability"),equity=byType("equity");
-        const sum=items=>items.reduce((amount,item)=>amount+reportAccountBalance(item),0);
-        const revenue=sum(income),expensesTotal=sum(expense),netProfit=revenue-expensesTotal;
-        const assetTotal=sum(assets),liabilityTotal=sum(liabilities),equityBeforeEarnings=sum(equity),equityTotal=equityBeforeEarnings+netProfit;
+        const periodBalance=item=>reportAccountBalance(item,{start:reportStart,end:reportEnd,includeOpening:false});
+        const asOfBalance=item=>reportAccountBalance(item,{end:reportEnd,includeOpening:true});
+        const sum=(items,balanceFor)=>items.reduce((amount,item)=>amount+balanceFor(item),0);
+        const revenue=sum(income,periodBalance),expensesTotal=sum(expense,periodBalance),netProfit=revenue-expensesTotal;
+        const cumulativeRevenue=sum(income,asOfBalance),cumulativeExpenses=sum(expense,asOfBalance),currentEarnings=cumulativeRevenue-cumulativeExpenses;
+        const assetTotal=sum(assets,asOfBalance),liabilityTotal=sum(liabilities,asOfBalance),equityBeforeEarnings=sum(equity,asOfBalance),equityTotal=equityBeforeEarnings+currentEarnings;
         const difference=assetTotal-liabilityTotal-equityTotal;
         const tabs=`<div class="report-tabs" role="tablist"><button class="${reportView==="profit-loss"?"active":""}" data-report="profit-loss">Profit &amp; Loss</button><button class="${reportView==="balance-sheet"?"active":""}" data-report="balance-sheet">Balance Sheet</button></div>`;
-        if(reportView==="profit-loss") return `<section class="intro"><div><span class="eyebrow">Financial reports</span><h2>Profit &amp; Loss</h2><p>See the income earned, expenses incurred, and your resulting profit.</p></div><div class="intro-stat"><span>Net profit</span><b>${cash(netProfit)}</b></div></section>${tabs}
+        const presetButtons=reportView==="profit-loss"?'<button data-report-preset="this-month">This month</button><button data-report-preset="this-year">This year</button><button data-report-preset="last-year">Last year</button><button data-report-preset="all-time">All time</button>':'<button data-report-preset="today">Today</button><button data-report-preset="last-month-end">End of last month</button><button data-report-preset="last-year">End of last year</button>';
+        const controls=`<div class="report-date-controls"><div class="report-date-fields">${reportView==="profit-loss"?`<label><span>From</span><input type="date" value="${reportStart}" data-report-date="start" aria-label="Report start date"></label>`:""}<label><span>${reportView==="profit-loss"?"To":"As of"}</span><input type="date" value="${reportEnd}" data-report-date="end" aria-label="Report end date"></label></div><div class="report-presets">${presetButtons}</div></div>`;
+        if(reportView==="profit-loss") return `<section class="intro"><div><span class="eyebrow">Financial reports</span><h2>Profit &amp; Loss</h2><p>See the income earned, expenses incurred, and your resulting profit.</p></div><div class="intro-stat"><span>Net profit</span><b>${cash(netProfit)}</b></div></section>${tabs}${controls}
           <article class="panel report-sheet">
-            <div class="report-title"><h3>Profit &amp; Loss</h3><p>All posted activity through ${date(today())}</p></div>
-            <section class="report-section"><h4>Income</h4>${reportRows(income)}<div class="report-row report-total"><span></span><span>Total income</span><span class="report-amount">${cash(revenue,true)}</span></div></section>
-            <section class="report-section"><h4>Expenses</h4>${reportRows(expense)}<div class="report-row report-total"><span></span><span>Total expenses</span><span class="report-amount">${cash(expensesTotal,true)}</span></div></section>
+            <div class="report-title"><h3>Profit &amp; Loss</h3><p>${date(reportStart)} through ${date(reportEnd)}</p></div>
+            <section class="report-section"><h4>Income</h4>${reportRows(income,periodBalance)}<div class="report-row report-total"><span></span><span>Total income</span><span class="report-amount">${cash(revenue,true)}</span></div></section>
+            <section class="report-section"><h4>Expenses</h4>${reportRows(expense,periodBalance)}<div class="report-row report-total"><span></span><span>Total expenses</span><span class="report-amount">${cash(expensesTotal,true)}</span></div></section>
             <div class="report-result ${netProfit<0?"loss":""}"><span>${netProfit<0?"Net loss":"Net profit"}</span><b>${cash(netProfit,true)}</b></div>
-            <div class="report-note">Calculated from GAAP-aligned accrual-basis journal entries and account opening balances.</div>
+            <div class="report-note">Calculated from GAAP-aligned accrual-basis journal activity within the selected period.</div>
           </article>`;
-        return `<section class="intro" style="background:#244b51"><div><span class="eyebrow">Financial reports</span><h2>Balance Sheet</h2><p>Review what the business owns, owes, and the owner’s equity.</p></div><div class="intro-stat"><span>Total assets</span><b>${cash(assetTotal)}</b></div></section>${tabs}
+        return `<section class="intro" style="background:#244b51"><div><span class="eyebrow">Financial reports</span><h2>Balance Sheet</h2><p>Review what the business owns, owes, and the owner’s equity.</p></div><div class="intro-stat"><span>Total assets</span><b>${cash(assetTotal)}</b></div></section>${tabs}${controls}
           <article class="panel report-sheet">
-            <div class="report-title"><h3>Balance Sheet</h3><p>As of ${date(today())}</p></div>
-            <section class="report-section"><h4>Assets</h4>${reportRows(assets)}<div class="report-row report-total"><span></span><span>Total assets</span><span class="report-amount">${cash(assetTotal,true)}</span></div></section>
-            <section class="report-section"><h4>Liabilities</h4>${reportRows(liabilities)}<div class="report-row report-total"><span></span><span>Total liabilities</span><span class="report-amount">${cash(liabilityTotal,true)}</span></div></section>
-            <section class="report-section"><h4>Equity</h4>${reportRows(equity)}<div class="report-row"><span class="code">CURRENT</span><span>Current earnings</span><span class="report-amount">${cash(netProfit,true)}</span></div><div class="report-row report-total"><span></span><span>Total equity</span><span class="report-amount">${cash(equityTotal,true)}</span></div></section>
+            <div class="report-title"><h3>Balance Sheet</h3><p>As of ${date(reportEnd)}</p></div>
+            <section class="report-section"><h4>Assets</h4>${reportRows(assets,asOfBalance)}<div class="report-row report-total"><span></span><span>Total assets</span><span class="report-amount">${cash(assetTotal,true)}</span></div></section>
+            <section class="report-section"><h4>Liabilities</h4>${reportRows(liabilities,asOfBalance)}<div class="report-row report-total"><span></span><span>Total liabilities</span><span class="report-amount">${cash(liabilityTotal,true)}</span></div></section>
+            <section class="report-section"><h4>Equity</h4>${reportRows(equity,asOfBalance)}<div class="report-row"><span class="code">CURRENT</span><span>Current earnings</span><span class="report-amount">${cash(currentEarnings,true)}</span></div><div class="report-row report-total"><span></span><span>Total equity</span><span class="report-amount">${cash(equityTotal,true)}</span></div></section>
             <div class="report-result"><span>Total liabilities &amp; equity</span><b>${cash(liabilityTotal+equityTotal,true)}</b></div>
             <div class="report-check ${Math.abs(difference)>1?"warning":""}">${Math.abs(difference)<=1?"✓ Balance sheet is balanced":`Balance difference: ${cash(difference,true)}`}</div>
             <div class="report-note">Current earnings come from the Profit &amp; Loss report. Reports use GAAP-aligned accrual-basis journal entries and account opening balances.</div>
@@ -1132,6 +1184,18 @@
         const go=e.target.closest("[data-goto]");if(go){view=go.dataset.goto;query="";$("#search").value="";render()}
         const filter=e.target.closest("[data-contact-filter]");if(filter){contactFilter=filter.dataset.contactFilter;render()}
         const report=e.target.closest("[data-report]");if(report){reportView=report.dataset.report;render()}
+        const preset=e.target.closest("[data-report-preset]");
+        if(preset){
+          const current=today(),year=Number(current.slice(0,4)),month=current.slice(0,7);
+          if(preset.dataset.reportPreset==="today")reportEnd=current;
+          if(preset.dataset.reportPreset==="last-month-end"){const value=new Date(current+"T00:00:00Z");reportEnd=new Date(Date.UTC(value.getUTCFullYear(),value.getUTCMonth(),0)).toISOString().slice(0,10)}
+          if(preset.dataset.reportPreset==="this-month"){reportStart=month+"-01";reportEnd=current}
+          if(preset.dataset.reportPreset==="this-year"){reportStart=year+"-01-01";reportEnd=current}
+          if(preset.dataset.reportPreset==="last-year"){reportStart=(year-1)+"-01-01";reportEnd=(year-1)+"-12-31"}
+          if(preset.dataset.reportPreset==="all-time"){reportStart=(state.journals.map(entry=>entry.entry_date).filter(Boolean).sort()[0]||"1900-01-01");reportEnd=current}
+          render();
+        }
+        const contactActivityLink=e.target.closest("[data-contact-activity]");if(contactActivityLink){openContactActivity(contactActivityLink.dataset.contactActivity);return}
         const edit=e.target.closest("[data-edit-contact]");if(edit)openForm("contact",{contactId:edit.dataset.editContact});
         const transactionRow=e.target.closest("[data-view-transaction]");if(transactionRow)openTransactionDetail(transactionRow.dataset.viewTransaction);
         const invoiceRow=e.target.closest("[data-view-invoice]");if(invoiceRow&&!e.target.closest("[data-invoice-status]"))openInvoiceDetail(invoiceRow.dataset.viewInvoice);
@@ -1141,6 +1205,16 @@
       });
       $("#content").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[tabindex='0']")){e.preventDefault();e.target.click()}});
       $("#content").addEventListener("change",async e=>{
+        const reportDate=e.target.closest("[data-report-date]");
+        if(reportDate){
+          if(reportDate.dataset.reportDate==="start")reportStart=reportDate.value;
+          if(reportDate.dataset.reportDate==="end")reportEnd=reportDate.value;
+          if(reportStart>reportEnd){
+            if(reportDate.dataset.reportDate==="start")reportEnd=reportStart;else reportStart=reportEnd;
+            notify("The report dates were adjusted to keep the range valid.");
+          }
+          render();return;
+        }
         const select=e.target.closest("[data-invoice-status]"); if(!select)return;
         const invoice=state.invoices.find(i=>Number(i.id)===Number(select.dataset.invoiceStatus)); if(!invoice)return;
         recordAudit("status_update","invoice",invoice,relatedSourceRecords("invoice",invoice.id));
@@ -1171,6 +1245,16 @@
       $("#modalRoot").addEventListener("click",async e=>{
         if(e.target.matches("[data-close]")||e.target.classList.contains("modal-backdrop")){$("#modalRoot").innerHTML="";return}
         const open=e.target.closest("[data-open]");if(open){openForm(open.dataset.open,{template:open.dataset.template});return}
+        const editContact=e.target.closest("[data-edit-contact]");if(editContact){openForm("contact",{contactId:editContact.dataset.editContact});return}
+        const activityRecord=e.target.closest("[data-open-activity]");
+        if(activityRecord){
+          const kind=activityRecord.dataset.openActivity,recordId=activityRecord.dataset.activityId;
+          if(kind==="invoice")openInvoiceDetail(recordId);
+          if(kind==="expense")openExpenseDetail(recordId);
+          if(kind==="transaction")openTransactionDetail(recordId);
+          if(kind==="journal")openJournalDetail(recordId);
+          return;
+        }
         const editTransaction=e.target.closest("[data-edit-transaction]");if(editTransaction){openForm("transaction",{transactionId:editTransaction.dataset.editTransaction});return}
         const editInvoice=e.target.closest("[data-edit-invoice]");if(editInvoice){openForm("invoice",{invoiceId:editInvoice.dataset.editInvoice});return}
         const editExpense=e.target.closest("[data-edit-expense]");if(editExpense){openForm("expense",{expenseId:editExpense.dataset.editExpense});return}
