@@ -18,7 +18,7 @@
     button,input,select { font:inherit }
     button { color:inherit }
     .app { min-height:100vh; display:grid; grid-template-columns:245px minmax(0,1fr) }
-    .sidebar { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; padding:29px 18px 18px; color:#eff6f1; background:radial-gradient(circle at 18% 88%,rgba(214,246,123,.11),transparent 28%),var(--green); z-index:20 }
+    .sidebar { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; padding:29px 18px 18px; overflow-y:auto; color:#eff6f1; background:radial-gradient(circle at 18% 88%,rgba(214,246,123,.11),transparent 28%),var(--green); z-index:20 }
     .brand { display:flex; align-items:center; gap:11px; padding:0 10px 34px; font-size:21px; font-weight:750; letter-spacing:-.6px }
     .brand-mark { width:35px; height:35px; display:grid; place-items:center; border-radius:11px 11px 11px 3px; color:var(--green); background:var(--lime); font:800 22px Georgia,serif }
     .nav-label { margin:0 12px 10px; color:rgba(255,255,255,.42); font-size:10px; font-weight:750; letter-spacing:1.4px; text-transform:uppercase }
@@ -131,6 +131,57 @@
     .account-row:last-child { border:0 }
     .code { color:#89928d; font:9px monospace }
     .empty { min-height:230px; display:grid; place-items:center; color:#8b9490; font-size:11px }
+    .clickable { cursor:pointer; transition:transform .16s ease,box-shadow .16s ease }
+    .clickable:hover { transform:translateY(-2px); box-shadow:0 16px 38px rgba(18,63,50,.12) }
+    .clickable:focus-visible { outline:3px solid rgba(30,93,74,.22); outline-offset:2px }
+    .contact-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:15px }
+    .contact-summary button { min-height:88px; display:flex; align-items:center; gap:12px; padding:17px; border:1px solid var(--line); border-radius:13px; background:var(--paper); box-shadow:var(--shadow); text-align:left; cursor:pointer }
+    .contact-summary button.active { border-color:var(--green2); box-shadow:0 0 0 2px rgba(30,93,74,.09) }
+    .contact-bubble { width:36px; height:36px; display:grid; place-items:center; border-radius:10px; color:var(--green); background:#dff2e8; font:700 14px Georgia,serif }
+    .contact-summary span small,.contact-summary span b { display:block }
+    .contact-summary span small { color:var(--muted); font-size:8px; font-weight:750; text-transform:uppercase }
+    .contact-summary span b { margin-top:4px; font:500 21px Georgia,serif }
+    .contact-name { display:flex; align-items:center; gap:10px }
+    .contact-avatar { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; color:#fff; background:var(--green2); font-size:9px; font-weight:800 }
+    .contact-row { cursor:pointer }
+    .contact-row:hover { background:#f5f6f1 }
+    .type-pill { padding:5px 8px; border-radius:99px; color:#315f50; background:#e2eee8; font-size:8px; font-weight:800; text-transform:capitalize }
+    .journal-template { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:15px; padding:20px 22px; border:1px solid #d7dfd1; border-radius:15px; background:linear-gradient(110deg,#e6ede0,#f3f3e9) }
+    .journal-template h3 { margin:4px 0 3px; font:500 20px Georgia,serif }
+    .journal-template p { margin:0; color:var(--muted); font-size:10px }
+    .journal-row { cursor:pointer }
+    .journal-row:hover { background:#f5f6f1 }
+    .debit { color:#206c51; font-weight:750 }
+    .credit { color:#81563e; font-weight:750 }
+    .entry-lines { margin:14px 0; border:1px solid var(--line); border-radius:10px; overflow:hidden }
+    .entry-line { display:grid; grid-template-columns:1fr auto; gap:15px; padding:11px 13px; border-bottom:1px solid var(--line); background:#fff; font-size:10px }
+    .entry-line:last-child { border:0 }
+    .entry-line span { color:var(--muted) }
+    .entry-line b { font-variant-numeric:tabular-nums }
+    .balanced-note { display:flex; align-items:center; gap:8px; margin-bottom:14px; padding:10px 12px; border-radius:9px; color:#24674f; background:#e1f0e8; font-size:9px; font-weight:700 }
+    .danger-button { min-height:36px; padding:0 12px; border:1px solid #f0c2b8; border-radius:8px; color:#9c4433; background:#fff3ef; font-size:9px; font-weight:750; cursor:pointer }
+    .auth-gate { min-height:100vh; display:grid; place-items:center; padding:24px; background:radial-gradient(circle at 75% 20%,rgba(214,246,123,.12),transparent 28%),var(--green) }
+    .auth-card { width:min(480px,100%); padding:29px; border:1px solid rgba(255,255,255,.35); border-radius:20px; background:var(--paper); box-shadow:0 30px 90px rgba(4,25,18,.35) }
+    .auth-brand { display:flex; align-items:center; gap:11px; margin-bottom:24px; font-size:21px; font-weight:750 }
+    .auth-card h1 { margin:0 0 7px; font:500 28px Georgia,serif; letter-spacing:-.8px }
+    .auth-card > p { margin:0 0 22px; color:var(--muted); font-size:11px; line-height:1.6 }
+    .auth-card form { padding:0 }
+    .auth-tabs { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:19px; padding:4px; border-radius:10px; background:#eceee9 }
+    .auth-tabs button { min-height:36px; border:0; border-radius:7px; color:var(--muted); background:transparent; font-size:10px; font-weight:750; cursor:pointer }
+    .auth-tabs button.active { color:var(--green); background:#fff; box-shadow:0 2px 8px rgba(18,63,50,.08) }
+    .auth-message { margin:0 0 16px; padding:11px 12px; border-radius:9px; color:#805c19; background:#fff1c9; font-size:10px; line-height:1.5 }
+    .auth-message.error { color:#8d3929; background:#fde8e3 }
+    .auth-help { margin-top:15px; padding-top:15px; border-top:1px solid var(--line); color:var(--muted); font-size:9px; line-height:1.6 }
+    .auth-help button { padding:0; border:0; color:var(--green2); background:transparent; font-weight:750; cursor:pointer }
+    .auth-card .primary { width:100% }
+    .cloud-user { margin:12px 4px 0; padding:12px; border-top:1px solid rgba(255,255,255,.1) }
+    .cloud-user small,.cloud-user b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    .cloud-user small { color:rgba(255,255,255,.42); font-size:8px; letter-spacing:.7px; text-transform:uppercase }
+    .cloud-user b { margin:4px 0 9px; color:#fff; font-size:10px }
+    .signout-btn { width:100%; min-height:34px; border:1px solid rgba(255,255,255,.12); border-radius:8px; color:rgba(255,255,255,.72); background:transparent; font-size:9px; font-weight:700; cursor:pointer }
+    .sync-pill { display:inline-flex; align-items:center; gap:5px; margin-left:8px; padding:3px 7px; border-radius:99px; color:#1e6c4f; background:#dff2e8; font:700 8px Arial,sans-serif; vertical-align:middle }
+    .sync-pill.syncing { color:#7d5e1e; background:#f8edc7 }
+    .sync-pill.error { color:#9b4332; background:#fbe5e0 }
     .modal-backdrop { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:18px; background:rgba(9,30,23,.56); backdrop-filter:blur(5px) }
     .modal { width:min(560px,100%); max-height:calc(100vh - 36px); overflow:auto; border-radius:18px; background:var(--paper); box-shadow:0 30px 80px rgba(5,25,18,.3) }
     .modal-head { display:flex; align-items:flex-start; justify-content:space-between; padding:22px 24px 18px; border-bottom:1px solid var(--line) }
@@ -151,6 +202,7 @@
     @media (max-width:1080px) {
       .cards { grid-template-columns:repeat(2,1fr) }
       .chart-grid { grid-template-columns:1fr }
+      .contact-summary { grid-template-columns:repeat(2,1fr) }
       .search { display:none }
     }
     @media (max-width:800px) {
@@ -172,6 +224,7 @@
       .top-actions .primary { width:42px; padding:0; font-size:0 }
       .top-actions .primary:after { content:"+"; font-size:20px }
       .cards,.summary,.ledger-summary { grid-template-columns:1fr }
+      .contact-summary { grid-template-columns:1fr 1fr }
       .hero h2,.intro h2 { font-size:22px }
       .form-grid { grid-template-columns:1fr }
       .panel { padding-inline:17px }
@@ -180,7 +233,8 @@
   </style>
 </head>
 <body>
-  <div class="app">
+  <div class="auth-gate" id="authGate"></div>
+  <div class="app" id="app" hidden>
     <aside class="sidebar" id="sidebar">
       <div class="brand"><span class="brand-mark">V</span>VineBooks</div>
       <p class="nav-label">Workspace</p>
@@ -189,18 +243,21 @@
         <button class="nav-btn" data-view="invoices"><span class="nav-icon">▤</span>Invoices</button>
         <button class="nav-btn" data-view="expenses"><span class="nav-icon">↘</span>Expenses</button>
         <button class="nav-btn" data-view="transactions"><span class="nav-icon">↕</span>Money in &amp; out</button>
+        <button class="nav-btn" data-view="journals"><span class="nav-icon">⇄</span>Journal entries</button>
         <button class="nav-btn" data-view="accounts"><span class="nav-icon">≡</span>Chart of accounts</button>
+        <button class="nav-btn" data-view="contacts"><span class="nav-icon">◎</span>People &amp; companies</button>
       </nav>
       <div class="sidebar-foot">
-        <div class="storage-note"><strong>✓ Saved automatically</strong><p>Your records stay in this browser. Download backups regularly.</p></div>
+        <div class="storage-note"><strong>✓ Synced with Supabase</strong><p>Your records follow you securely across devices.</p></div>
         <button class="backup-btn" id="backupBtn">↓ Download data backup</button>
+        <div class="cloud-user"><small>Signed in as</small><b id="userEmail">—</b><button class="signout-btn" id="signoutBtn">Sign out</button></div>
       </div>
     </aside>
     <button class="mobile-shade" id="shade" aria-label="Close menu"></button>
     <main class="main">
       <header class="topbar">
         <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
-        <div class="heading"><small id="subheading">Your business at a glance</small><h1 id="pageTitle">Good morning</h1></div>
+        <div class="heading"><small id="subheading">Your business at a glance</small><h1><span id="pageTitle">Good morning</span><span class="sync-pill" id="syncPill">Synced</span></h1></div>
         <div class="top-actions">
           <label class="search" id="searchBox"><span>⌕</span><input id="search" placeholder="Search records" aria-label="Search records"></label>
           <button class="primary" id="newBtn">＋ New invoice</button>
@@ -212,10 +269,16 @@
   <div id="modalRoot"></div>
   <div class="toast" id="toast"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     (function () {
       "use strict";
-      const KEY = "vinebooks-static-v1";
+      const LOCAL_DATA_KEY = "vinebooks-static-v1";
+      const CONFIG_KEY = "vinebooks-supabase-config-v1";
+      // Optional: paste your public project values below before uploading this
+      // file. A Supabase publishable key is designed to be used in web pages.
+      const PUBLISHED_SUPABASE_URL = "";
+      const PUBLISHED_SUPABASE_KEY = "";
       const $ = (selector, root = document) => root.querySelector(selector);
       const money = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", minimumFractionDigits:0, maximumFractionDigits:0 });
       const moneyFull = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", minimumFractionDigits:2 });
@@ -229,51 +292,224 @@
       const titleCase = value => value.charAt(0).toUpperCase()+value.slice(1);
 
       const seed = () => ({
+        schema_version:2,
         accounts:[
-          {id:1,code:"1000",name:"Business Checking",type:"asset",balance_cents:1968400},
-          {id:2,code:"1100",name:"Accounts Receivable",type:"asset",balance_cents:675000},
-          {id:3,code:"2000",name:"Accounts Payable",type:"liability",balance_cents:284000},
-          {id:4,code:"3000",name:"Owner's Equity",type:"equity",balance_cents:1200000},
-          {id:5,code:"4000",name:"Service Revenue",type:"income",balance_cents:2945000},
-          {id:6,code:"6100",name:"Software & Subscriptions",type:"expense",balance_cents:24600},
-          {id:7,code:"6200",name:"Office & Supplies",type:"expense",balance_cents:18300},
-          {id:8,code:"6300",name:"Travel & Meals",type:"expense",balance_cents:62400}
+          {id:1,code:"1000",name:"Business Checking",type:"asset",normal_balance:"debit",balance_cents:0},
+          {id:2,code:"1100",name:"Accounts Receivable",type:"asset",normal_balance:"debit",balance_cents:0},
+          {id:3,code:"2000",name:"Accounts Payable",type:"liability",normal_balance:"credit",balance_cents:0},
+          {id:4,code:"3000",name:"Owner's Equity",type:"equity",normal_balance:"credit",balance_cents:0},
+          {id:9,code:"3100",name:"Owner's Draw",type:"equity",normal_balance:"debit",balance_cents:0},
+          {id:5,code:"4000",name:"Service Revenue",type:"income",normal_balance:"credit",balance_cents:0},
+          {id:10,code:"6000",name:"Payroll Expense",type:"expense",normal_balance:"debit",balance_cents:0},
+          {id:6,code:"6100",name:"Software & Subscriptions",type:"expense",normal_balance:"debit",balance_cents:0},
+          {id:7,code:"6200",name:"Office & Supplies",type:"expense",normal_balance:"debit",balance_cents:0},
+          {id:8,code:"6300",name:"Travel & Meals",type:"expense",normal_balance:"debit",balance_cents:0}
         ],
-        invoices:[
-          {id:11,number:"INV-1048",customer:"Greenway Studio",amount_cents:485000,issue_date:"2026-07-22",due_date:"2026-08-21",status:"sent",account_id:2},
-          {id:12,number:"INV-1047",customer:"Nori Labs",amount_cents:320000,issue_date:"2026-07-15",due_date:"2026-07-25",status:"paid",account_id:2},
-          {id:13,number:"INV-1046",customer:"Elm & Co.",amount_cents:675000,issue_date:"2026-07-02",due_date:"2026-08-01",status:"sent",account_id:2},
-          {id:14,number:"INV-1045",customer:"Atelier North",amount_cents:250000,issue_date:"2026-06-18",due_date:"2026-07-18",status:"overdue",account_id:2},
-          {id:15,number:"INV-1044",customer:"Cedar Health",amount_cents:540000,issue_date:"2026-06-08",due_date:"2026-07-08",status:"paid",account_id:2}
-        ],
-        expenses:[
-          {id:21,vendor:"Figma",description:"Design workspace",amount_cents:7500,expense_date:"2026-07-24",category_id:6,payment_id:1},
-          {id:22,vendor:"Notion",description:"Team plan",amount_cents:9600,expense_date:"2026-07-20",category_id:6,payment_id:1},
-          {id:23,vendor:"Paper Source",description:"Client workshop supplies",amount_cents:18300,expense_date:"2026-07-16",category_id:7,payment_id:1},
-          {id:24,vendor:"United",description:"Client visit — Portland",amount_cents:42800,expense_date:"2026-07-10",category_id:8,payment_id:1}
-        ],
-        transactions:[
-          {id:31,direction:"in",description:"Payment from Nori Labs · INV-1047",amount_cents:320000,transaction_date:"2026-07-25",account_id:1,source:"invoice",source_id:12},
-          {id:32,direction:"out",description:"Figma · Design workspace",amount_cents:7500,transaction_date:"2026-07-24",account_id:1,source:"expense",source_id:21},
-          {id:33,direction:"out",description:"Notion · Team plan",amount_cents:9600,transaction_date:"2026-07-20",account_id:1,source:"expense",source_id:22},
-          {id:34,direction:"out",description:"Paper Source · Client workshop supplies",amount_cents:18300,transaction_date:"2026-07-16",account_id:1,source:"expense",source_id:23},
-          {id:35,direction:"out",description:"United · Client visit — Portland",amount_cents:42800,transaction_date:"2026-07-10",account_id:1,source:"expense",source_id:24},
-          {id:36,direction:"in",description:"Payment from Cedar Health · INV-1044",amount_cents:540000,transaction_date:"2026-07-08",account_id:1,source:"invoice",source_id:15},
-          {id:37,direction:"in",description:"Project deposit · Southbank",amount_cents:220000,transaction_date:"2026-06-28",account_id:1,source:"manual"},
-          {id:38,direction:"out",description:"Insurance premium",amount_cents:84000,transaction_date:"2026-06-03",account_id:1,source:"manual"},
-          {id:39,direction:"in",description:"Retainer payment · Lumen",amount_cents:450000,transaction_date:"2026-05-20",account_id:1,source:"manual"}
-        ]
+        invoices:[],
+        expenses:[],
+        transactions:[],
+        contacts:[],
+        journals:[]
       });
 
-      let state;
-      try { state = JSON.parse(localStorage.getItem(KEY)) || seed() } catch (_) { state = seed() }
+      function normalizeState(input) {
+        if(!input || !Array.isArray(input.accounts)) return seed();
+        const wasLegacy=!input.schema_version;
+        if(wasLegacy) {
+          const demoInvoices=new Set(["INV-1044","INV-1045","INV-1046","INV-1047","INV-1048"]);
+          const demoExpenseIds=new Set([21,22,23,24]);
+          const demoTransactionIds=new Set([31,32,33,34,35,36,37,38,39]);
+          input.invoices=(input.invoices||[]).filter(item=>!demoInvoices.has(item.number));
+          input.expenses=(input.expenses||[]).filter(item=>!demoExpenseIds.has(Number(item.id)));
+          input.transactions=(input.transactions||[]).filter(item=>!demoTransactionIds.has(Number(item.id)));
+          const oldBalances={1000:1968400,1100:675000,2000:284000,3000:1200000,4000:2945000,6100:24600,6200:18300,6300:62400};
+          input.accounts.forEach(item=>{if(oldBalances[item.code]===Number(item.balance_cents))item.balance_cents=0});
+        }
+        input.invoices=Array.isArray(input.invoices)?input.invoices:[];
+        input.expenses=Array.isArray(input.expenses)?input.expenses:[];
+        input.transactions=Array.isArray(input.transactions)?input.transactions:[];
+        input.contacts=Array.isArray(input.contacts)?input.contacts:[];
+        input.journals=Array.isArray(input.journals)?input.journals:[];
+        const defaults=seed().accounts;
+        defaults.forEach(defaultAccount=>{
+          const existing=input.accounts.find(item=>item.code===defaultAccount.code);
+          if(existing) {
+            existing.normal_balance=existing.normal_balance||defaultAccount.normal_balance;
+          } else {
+            input.accounts.push(defaultAccount);
+          }
+        });
+        input.schema_version=2;
+        return input;
+      }
+
+      let state = seed();
+      let cloud = null;
+      let currentUser = null;
       let view = "dashboard";
       let query = "";
-      const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+      let contactFilter = "all";
+      async function save() {
+        if (!cloud || !currentUser) throw new Error("You are not signed in.");
+        setSync("syncing","Saving…");
+        const { error } = await cloud.from("vinebooks_data").upsert({
+          user_id: currentUser.id,
+          payload: state,
+          updated_at: new Date().toISOString()
+        }, { onConflict:"user_id" });
+        if (error) {
+          setSync("error","Not saved");
+          throw error;
+        }
+        setSync("","Synced");
+      }
       const account = id => state.accounts.find(a => Number(a.id) === Number(id));
+      const accountBalance = item => {
+        let balance=Number(item.balance_cents)||0;
+        (state.journals||[]).forEach(entry=>{
+          if(Number(entry.debit_account_id)===Number(item.id)) balance+=(item.normal_balance==="credit"?-1:1)*Number(entry.amount_cents||0);
+          if(Number(entry.credit_account_id)===Number(item.id)) balance+=(item.normal_balance==="credit"?1:-1)*Number(entry.amount_cents||0);
+        });
+        return balance;
+      };
       const total = (items, key="amount_cents") => items.reduce((sum,item)=>sum+(Number(item[key])||0),0);
       const filtered = items => !query ? items : items.filter(item => Object.values(item).join(" ").toLowerCase().includes(query));
       const notify = message => { const toast=$("#toast"); toast.textContent=message; toast.classList.add("show"); clearTimeout(notify.timer); notify.timer=setTimeout(()=>toast.classList.remove("show"),2400) };
+      const setSync = (kind,text) => { const pill=$("#syncPill"); if(!pill)return; pill.className="sync-pill"+(kind?" "+kind:""); pill.textContent=text };
+
+      function savedConfig() {
+        if (PUBLISHED_SUPABASE_URL && PUBLISHED_SUPABASE_KEY) {
+          return { url:PUBLISHED_SUPABASE_URL, key:PUBLISHED_SUPABASE_KEY };
+        }
+        try { return JSON.parse(localStorage.getItem(CONFIG_KEY)) } catch (_) { return null }
+      }
+
+      function authShell(title,description,inside) {
+        $("#authGate").hidden=false;
+        $("#app").hidden=true;
+        $("#authGate").innerHTML=`<section class="auth-card">
+          <div class="auth-brand"><span class="brand-mark">V</span>VineBooks</div>
+          <h1>${title}</h1><p>${description}</p>${inside}
+        </section>`;
+      }
+
+      function showSetup(message="") {
+        authShell("Connect your cloud database","Enter the public Supabase project details from your dashboard. They are saved only in this browser.",`
+          ${message?`<div class="auth-message error">${esc(message)}</div>`:""}
+          <form id="setupForm">
+            <label><span>Supabase project URL</span><input name="url" type="url" placeholder="https://your-project.supabase.co" required></label>
+            <label><span>Publishable key</span><input name="key" placeholder="sb_publishable_..." required></label>
+            <button class="primary" type="submit">Connect Supabase</button>
+          </form>
+          <div class="auth-help">Use the <b>publishable</b> key, never a secret or service-role key. Run the supplied SQL file before connecting.</div>`);
+        $("#setupForm").addEventListener("submit",async e=>{
+          e.preventDefault();
+          const values=Object.fromEntries(new FormData(e.target).entries());
+          const url=String(values.url).trim().replace(/\/$/,"");
+          const key=String(values.key).trim();
+          if(!/^https:\/\/.+\.supabase\.co$/.test(url)) return showSetup("That does not look like a Supabase project URL.");
+          if(!key.startsWith("sb_publishable_") && key.split(".").length!==3) return showSetup("Use the publishable key (or the older public anon key), not a secret key.");
+          localStorage.setItem(CONFIG_KEY,JSON.stringify({url,key}));
+          await connect();
+        });
+      }
+
+      function showLogin(mode="signin",message="") {
+        const signup=mode==="signup";
+        authShell(signup?"Create your VineBooks login":"Welcome back",signup?"Use the same email and password on every device.":"Sign in to open your synchronized books.",`
+          <div class="auth-tabs"><button data-auth-tab="signin" class="${signup?"":"active"}">Sign in</button><button data-auth-tab="signup" class="${signup?"active":""}">Create account</button></div>
+          ${message?`<div class="auth-message ${message.startsWith("Error:")?"error":""}">${esc(message)}</div>`:""}
+          <form id="authForm">
+            <label><span>Email address</span><input name="email" type="email" autocomplete="email" required autofocus></label>
+            <label><span>Password</span><input name="password" type="password" minlength="8" autocomplete="${signup?"new-password":"current-password"}" required></label>
+            <button class="primary" type="submit">${signup?"Create account":"Sign in"}</button>
+          </form>
+          <div class="auth-help">Wrong Supabase project? <button id="changeProject">Change connection</button></div>`);
+        document.querySelectorAll("[data-auth-tab]").forEach(button=>button.addEventListener("click",()=>showLogin(button.dataset.authTab)));
+        $("#changeProject").addEventListener("click",()=>{
+          if(PUBLISHED_SUPABASE_URL) return showLogin(mode,"The Supabase connection is built into this file. Edit its configuration block to change projects.");
+          localStorage.removeItem(CONFIG_KEY); cloud=null; showSetup();
+        });
+        $("#authForm").addEventListener("submit",async e=>{
+          e.preventDefault();
+          const button=e.target.querySelector("button[type=submit]");
+          button.disabled=true; button.textContent=signup?"Creating account…":"Signing in…";
+          const values=Object.fromEntries(new FormData(e.target).entries());
+          try {
+            if(signup) {
+              const redirect=location.protocol.startsWith("http") ? location.origin+location.pathname : undefined;
+              const { data,error }=await cloud.auth.signUp({email:String(values.email).trim(),password:String(values.password),options:redirect?{emailRedirectTo:redirect}:undefined});
+              if(error) throw error;
+              if(data.session) return await enterApp(data.user);
+              return showLogin("signin","Check your email and confirm your address, then sign in.");
+            }
+            const { data,error }=await cloud.auth.signInWithPassword({email:String(values.email).trim(),password:String(values.password)});
+            if(error) throw error;
+            await enterApp(data.user);
+          } catch(error) {
+            showLogin(mode,"Error: "+(error.message||"Unable to authenticate."));
+          }
+        });
+      }
+
+      async function connect() {
+        const config=savedConfig();
+        if(!config) return showSetup();
+        if(!window.supabase) return showSetup("The Supabase library could not load. Check your internet connection and refresh.");
+        authShell("Connecting VineBooks","Opening your secure Supabase connection…",'<div class="auth-message">Please wait a moment.</div>');
+        try {
+          cloud=window.supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+          const { data,error }=await cloud.auth.getSession();
+          if(error) throw error;
+          if(data.session?.user) return await enterApp(data.session.user);
+          showLogin();
+        } catch(error) {
+          if(!PUBLISHED_SUPABASE_URL) localStorage.removeItem(CONFIG_KEY);
+          showSetup(error.message||"Could not connect to Supabase.");
+        }
+      }
+
+      async function loadCloudState() {
+        const { data,error }=await cloud.from("vinebooks_data").select("payload").eq("user_id",currentUser.id).maybeSingle();
+        if(error) throw error;
+        if(data?.payload && Array.isArray(data.payload.accounts)) {
+          const needsUpgrade=Number(data.payload.schema_version||0)<2;
+          state=normalizeState(data.payload);
+          if(needsUpgrade) await save();
+          return false;
+        }
+        let migrated=false;
+        try {
+          const local=JSON.parse(localStorage.getItem(LOCAL_DATA_KEY));
+          if(local && Array.isArray(local.accounts)) { state=normalizeState(local); migrated=true } else { state=seed() }
+        } catch (_) { state=seed() }
+        await save();
+        return migrated;
+      }
+
+      async function enterApp(user) {
+        currentUser=user;
+        $("#userEmail").textContent=user.email||"Signed-in user";
+        $("#authGate").hidden=true;
+        $("#app").hidden=false;
+        setSync("syncing","Loading…");
+        try {
+          const migrated=await loadCloudState();
+          render();
+          setSync("","Synced");
+          if(migrated) notify("Your existing browser records were moved to Supabase.");
+        } catch(error) {
+          $("#app").hidden=true;
+          authShell("Database setup needed","VineBooks connected to Supabase, but its data table is not ready.",`
+            <div class="auth-message error">${esc(error.message||"Database table unavailable.")}</div>
+            <div class="auth-help">Open the supplied SQL file, run it in Supabase SQL Editor, then <button onclick="location.reload()">reload VineBooks</button>.</div>`);
+        }
+      }
+
+      async function boot() {
+        if(!savedConfig()) return showSetup();
+        await connect();
+      }
 
       function metrics() {
         const incoming=total(state.transactions.filter(t=>t.direction==="in"));
@@ -294,6 +530,11 @@
       function dashboard() {
         const m=metrics();
         const paid=state.invoices.filter(i=>i.status==="paid").length;
+        const invoiceCount=state.invoices.length;
+        const openCount=state.invoices.filter(i=>i.status==="sent"||i.status==="draft").length;
+        const paidPct=invoiceCount?paid/invoiceCount*100:0;
+        const openPct=invoiceCount?openCount/invoiceCount*100:0;
+        const donutBackground=invoiceCount?`conic-gradient(var(--green) 0 ${paidPct}%,#bdd8cf ${paidPct}% ${paidPct+openPct}%,var(--coral) ${paidPct+openPct}% 100%)`:"#dfe4df";
         const monthKeys=[];
         const now=new Date();
         for(let i=5;i>=0;i--){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-i,1));monthKeys.push({key:d.toISOString().slice(0,7),label:d.toLocaleDateString("en-US",{month:"short",timeZone:"UTC"}),inc:0,out:0})}
@@ -304,16 +545,16 @@
           <div class="quick"><button data-open="invoice">▤ Send invoice</button><button data-open="expense">↘ Add expense</button><button data-open="transaction">↕ Record money</button></div>
         </section>
         <section class="cards">
-          <article class="card dark"><span class="card-label">Net cash flow</span><span class="trend">LIVE</span><strong>${cash(m.net)}</strong><div class="card-sub">All recorded time</div></article>
-          <article class="card"><span class="card-icon">↙</span><span class="card-label">Money in</span><strong>${cash(m.incoming)}</strong><div class="card-sub">Collected payments</div></article>
-          <article class="card out"><span class="card-icon">↗</span><span class="card-label">Money out</span><strong>${cash(m.outgoing)}</strong><div class="card-sub">Recorded expenses</div></article>
-          <article class="card due"><span class="card-icon">◷</span><span class="card-label">Awaiting payment</span><strong>${cash(m.due)}</strong><div class="card-sub">Accounts receivable</div></article>
+          <article class="card dark clickable" tabindex="0" data-goto="transactions"><span class="card-label">Net cash flow</span><span class="trend">LIVE</span><strong>${cash(m.net)}</strong><div class="card-sub">Open cash ledger →</div></article>
+          <article class="card clickable" tabindex="0" data-goto="transactions"><span class="card-icon">↙</span><span class="card-label">Money in</span><strong>${cash(m.incoming)}</strong><div class="card-sub">View incoming funds →</div></article>
+          <article class="card out clickable" tabindex="0" data-goto="expenses"><span class="card-icon">↗</span><span class="card-label">Money out</span><strong>${cash(m.outgoing)}</strong><div class="card-sub">Review expenses →</div></article>
+          <article class="card due clickable" tabindex="0" data-goto="invoices"><span class="card-icon">◷</span><span class="card-label">Awaiting payment</span><strong>${cash(m.due)}</strong><div class="card-sub">Review invoices →</div></article>
         </section>
         <section class="chart-grid">
-          <article class="panel"><div class="panel-head"><div><p class="kicker">Performance</p><h3>Cash flow</h3></div><small>■ Money in &nbsp; ▫ Money out</small></div>
+          <article class="panel clickable" tabindex="0" data-goto="transactions"><div class="panel-head"><div><p class="kicker">Performance</p><h3>Cash flow</h3></div><small>■ Money in &nbsp; ▫ Money out</small></div>
             <div class="bars">${monthKeys.map(x=>`<div class="month"><i style="height:${Math.max(3,x.inc/max*100)}%"></i><i class="out" style="height:${Math.max(3,x.out/max*100)}%"></i><small>${x.label}</small></div>`).join("")}</div>
           </article>
-          <article class="panel"><div class="panel-head"><div><p class="kicker">Invoices</p><h3>Payment health</h3></div></div><div class="health"><div class="donut"><span><b>${paid}</b><small>paid</small></span></div></div></article>
+          <article class="panel clickable" tabindex="0" data-goto="invoices"><div class="panel-head"><div><p class="kicker">Invoices</p><h3>Payment health</h3></div></div><div class="health"><div class="donut" style="background:${donutBackground}"><span><b>${paid}</b><small>paid</small></span></div></div></article>
         </section>
         <section class="panel activity"><div class="panel-head"><div><p class="kicker">Ledger</p><h3>Recent activity</h3></div><button class="secondary" data-goto="transactions">View all</button></div>${activityRows(state.transactions.slice().sort((a,b)=>b.transaction_date.localeCompare(a.transaction_date)).slice(0,5))}</section>`;
       }
@@ -345,18 +586,49 @@
         const items=filtered(state.transactions.slice().sort((a,b)=>b.transaction_date.localeCompare(a.transaction_date)));
         const m=metrics();
         return `<section class="ledger-summary">
-          <article class="card money-card"><span class="row-icon">↙</span><div><span>Money in</span><b>${cash(m.incoming)}</b></div></article>
-          <article class="card money-card"><span class="row-icon out">↗</span><div><span>Money out</span><b>${cash(m.outgoing)}</b></div></article>
-          <article class="card money-card net"><span class="row-icon">=</span><div><span>Net movement</span><b>${cash(m.net)}</b></div></article>
+          <article class="card money-card clickable" tabindex="0" data-open="transaction" data-direction="in"><span class="row-icon">↙</span><div><span>Money in</span><b>${cash(m.incoming)}</b></div></article>
+          <article class="card money-card clickable" tabindex="0" data-open="transaction" data-direction="out"><span class="row-icon out">↗</span><div><span>Money out</span><b>${cash(m.outgoing)}</b></div></article>
+          <article class="card money-card net clickable" tabindex="0" data-open="journal"><span class="row-icon">=</span><div><span>Net movement</span><b>${cash(m.net)}</b></div></article>
         </section>
         <section class="panel activity"><div class="panel-head"><div><p class="kicker">Cash ledger</p><h3>All money movements</h3></div><small>${items.length} records</small></div>${items.length?activityRows(items):'<div class="empty">No transactions match your search.</div>'}</section>`;
+      }
+
+      function journals() {
+        const items=filtered(state.journals.slice().sort((a,b)=>b.entry_date.localeCompare(a.entry_date)));
+        return `<section class="journal-template">
+          <div><span class="eyebrow">Common entry</span><h3>Disburse an owner’s draw</h3><p>Debit Owner’s Draw and credit Business Checking in one balanced entry.</p></div>
+          <button class="primary" data-open="journal" data-template="owners-draw">Post owner’s draw</button>
+        </section>
+        <section class="summary">
+          <article class="card clickable" tabindex="0" data-open="journal"><span class="card-label">Journal entries</span><strong>${items.length}</strong><div class="card-sub">Create balanced entry →</div></article>
+          <article class="card"><span class="card-label">Total debits</span><strong>${cash(total(items))}</strong><div class="card-sub">Always equals credits</div></article>
+          <article class="card"><span class="card-label">Owner’s draw posted</span><strong>${cash(total(items.filter(item=>account(item.debit_account_id)?.code==="3100")))}</strong><div class="card-sub">Equity withdrawals</div></article>
+        </section>
+        <section class="panel"><div class="panel-head"><div><p class="kicker">General ledger</p><h3>Posted journal entries</h3></div><small>${items.length} records</small></div>
+        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th>Debit account</th><th>Credit account</th><th class="right">Amount</th></tr></thead><tbody>
+        ${items.map(entry=>`<tr class="journal-row" tabindex="0" data-view-journal="${entry.id}"><td>${date(entry.entry_date)}</td><td><b>${esc(entry.reference||"JE")}</b></td><td>${esc(entry.memo)}</td><td class="debit">${esc(account(entry.debit_account_id)?.name||"—")}</td><td class="credit">${esc(account(entry.credit_account_id)?.name||"—")}</td><td class="right"><b>${cash(entry.amount_cents,true)}</b></td></tr>`).join("")}
+        </tbody></table></div>`:'<div class="empty">No journal entries yet. Post a balanced entry to begin.</div>'}</section>`;
+      }
+
+      function contacts() {
+        const types=["employee","vendor","customer","partner"];
+        let items=filtered(state.contacts.slice().sort((a,b)=>a.name.localeCompare(b.name)));
+        if(contactFilter!=="all")items=items.filter(item=>item.type===contactFilter);
+        return `<section class="intro"><div><span class="eyebrow">Directory</span><h2>Everyone your business works with.</h2><p>Keep employees, vendors, customers, and partners organized in one place.</p></div><div class="intro-stat"><span>Total records</span><b>${state.contacts.length}</b></div></section>
+        <section class="contact-summary">
+          ${types.map(type=>`<button class="${contactFilter===type?"active":""}" data-contact-filter="${type}"><span class="contact-bubble">${type[0].toUpperCase()}</span><span><small>${type}s</small><b>${state.contacts.filter(item=>item.type===type).length}</b></span></button>`).join("")}
+        </section>
+        <section class="panel"><div class="panel-head"><div><p class="kicker">People & companies</p><h3>${contactFilter==="all"?"All contacts":titleCase(contactFilter)+"s"}</h3></div><button class="secondary" data-contact-filter="all">Show all</button></div>
+        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Company / role</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody>
+        ${items.map(person=>`<tr class="contact-row" tabindex="0" data-edit-contact="${person.id}"><td><div class="contact-name"><span class="contact-avatar">${esc(person.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase())}</span><b>${esc(person.name)}</b></div></td><td><span class="type-pill">${esc(person.type)}</span></td><td>${esc(person.company||person.role||"—")}</td><td>${esc(person.email||"—")}</td><td>${esc(person.phone||"—")}</td><td>${esc(person.status||"Active")}</td></tr>`).join("")}
+        </tbody></table></div>`:'<div class="empty">No contacts here yet. Add an employee, vendor, customer, or partner.</div>'}</section>`;
       }
 
       function accounts() {
         const items=filtered(state.accounts.slice().sort((a,b)=>a.code.localeCompare(b.code)));
         const groups=["asset","liability","equity","income","expense"];
         return `<section class="intro" style="background:#244b51"><div><span class="eyebrow">Accounting structure</span><h2>A tidy home for every dollar.</h2><p>Assets, liabilities, equity, income, and expenses stay organized.</p></div><div class="intro-stat"><span>Active accounts</span><b>${items.length}</b></div></section>
-        <section class="account-grid">${groups.map(group=>{const list=items.filter(a=>a.type===group);if(!list.length)return"";return`<article class="panel account-panel"><div class="account-head"><span class="account-letter">${group[0].toUpperCase()}</span><div><h3>${group}</h3><small>${list.length} account${list.length===1?"":"s"}</small></div><b class="account-total">${cash(total(list,"balance_cents"))}</b></div>${list.map(a=>`<div class="account-row"><span class="code">${esc(a.code)}</span><b>${esc(a.name)}</b><span>${cash(a.balance_cents,true)}</span></div>`).join("")}</article>`}).join("")||'<div class="empty">No accounts match your search.</div>'}</section>`;
+        <section class="account-grid">${groups.map(group=>{const list=items.filter(a=>a.type===group);if(!list.length)return"";return`<article class="panel account-panel"><div class="account-head"><span class="account-letter">${group[0].toUpperCase()}</span><div><h3>${group}</h3><small>${list.length} account${list.length===1?"":"s"}</small></div><b class="account-total">${cash(list.reduce((sum,item)=>sum+accountBalance(item),0))}</b></div>${list.map(a=>`<div class="account-row clickable" tabindex="0" data-open-account="${a.id}"><span class="code">${esc(a.code)}</span><b>${esc(a.name)}</b><span>${cash(accountBalance(a),true)}</span></div>`).join("")}</article>`}).join("")||'<div class="empty">No accounts match your search.</div>'}</section>`;
       }
 
       const meta={
@@ -364,7 +636,9 @@
         invoices:{title:"Invoices",sub:"VineBooks",button:"＋ New invoice",form:"invoice"},
         expenses:{title:"Expenses",sub:"VineBooks",button:"＋ New expense",form:"expense"},
         transactions:{title:"Money in & out",sub:"VineBooks",button:"＋ Record money",form:"transaction"},
-        accounts:{title:"Chart of accounts",sub:"VineBooks",button:"＋ New account",form:"account"}
+        journals:{title:"Journal entries",sub:"VineBooks",button:"＋ New journal entry",form:"journal"},
+        accounts:{title:"Chart of accounts",sub:"VineBooks",button:"＋ New account",form:"account"},
+        contacts:{title:"People & companies",sub:"VineBooks",button:"＋ New contact",form:"contact"}
       };
 
       function render() {
@@ -372,7 +646,7 @@
         $("#subheading").textContent=meta[view].sub;
         $("#newBtn").textContent=meta[view].button;
         $("#searchBox").hidden=view==="dashboard";
-        $("#content").innerHTML=({dashboard,invoices,expenses,transactions,accounts})[view]();
+        $("#content").innerHTML=({dashboard,invoices,expenses,transactions,journals,accounts,contacts})[view]();
         document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
       }
 
@@ -380,27 +654,57 @@
         return state.accounts.filter(a=>types.includes(a.type)).map(a=>`<option value="${a.id}">${esc(a.code)} · ${esc(a.name)}</option>`).join("");
       }
 
-      function openForm(type) {
+      function allAccountOptions(selected) {
+        return state.accounts.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(a=>`<option value="${a.id}" ${Number(a.id)===Number(selected)?"selected":""}>${esc(a.code)} · ${esc(a.name)}</option>`).join("");
+      }
+
+      function openForm(type,options={}) {
         const configs={
           invoice:["Create invoice","Record what a customer owes you."],
           expense:["Record expense","Add a business purchase to your books."],
           transaction:["Record money","Log a cash movement."],
-          account:["Add account","Extend your chart of accounts."]
+          journal:["Post journal entry","Create one balanced debit and credit."],
+          account:["Add account","Extend your chart of accounts."],
+          contact:["Add contact","Create an employee, vendor, customer, or partner."]
         };
         let fields="";
-        if(type==="invoice") fields=`<label><span>Customer</span><input name="customer" placeholder="e.g. Northstar Creative" required autofocus></label><div class="form-grid"><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label><label><span>Status</span><select name="status"><option>sent</option><option>draft</option><option>paid</option><option>overdue</option></select></label><label><span>Issue date</span><input name="issue_date" type="date" value="${today()}" required></label><label><span>Due date</span><input name="due_date" type="date" value="${addDays(30)}" required></label></div><label><span>Receivable account</span><select name="account_id">${accountOptions(["asset"])}</select></label>`;
-        if(type==="expense") fields=`<div class="form-grid"><label><span>Vendor</span><input name="vendor" placeholder="e.g. Adobe" required autofocus></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this for?" required></label><div class="form-grid"><label><span>Date</span><input name="expense_date" type="date" value="${today()}" required></label><label><span>Category</span><select name="category_id">${accountOptions(["expense"])}</select></label></div><label><span>Paid from</span><select name="payment_id">${accountOptions(["asset"])}</select></label>`;
-        if(type==="transaction") fields=`<div class="form-grid"><label><span>Direction</span><select name="direction"><option value="in">Money in</option><option value="out">Money out</option></select></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this payment for?" required autofocus></label><div class="form-grid"><label><span>Date</span><input name="transaction_date" type="date" value="${today()}" required></label><label><span>Account</span><select name="account_id">${accountOptions(["asset"])}</select></label></div>`;
-        if(type==="account") fields=`<div class="form-grid"><label><span>Account code</span><input name="code" placeholder="e.g. 6400" required autofocus></label><label><span>Type</span><select name="type"><option>asset</option><option>liability</option><option>equity</option><option>income</option><option selected>expense</option></select></label></div><label><span>Account name</span><input name="name" placeholder="e.g. Marketing & Advertising" required></label>`;
+        const customerList=state.contacts.filter(item=>item.type==="customer").map(item=>`<option value="${esc(item.name)}"></option>`).join("");
+        const vendorList=state.contacts.filter(item=>item.type==="vendor").map(item=>`<option value="${esc(item.name)}"></option>`).join("");
+        if(type==="invoice") fields=`<label><span>Customer</span><input name="customer" list="customerList" placeholder="Choose or type a customer" required autofocus><datalist id="customerList">${customerList}</datalist></label><div class="form-grid"><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label><label><span>Status</span><select name="status"><option>sent</option><option>draft</option><option>paid</option><option>overdue</option></select></label><label><span>Issue date</span><input name="issue_date" type="date" value="${today()}" required></label><label><span>Due date</span><input name="due_date" type="date" value="${addDays(30)}" required></label></div><label><span>Receivable account</span><select name="account_id">${accountOptions(["asset"])}</select></label>`;
+        if(type==="expense") fields=`<div class="form-grid"><label><span>Vendor</span><input name="vendor" list="vendorList" placeholder="Choose or type a vendor" required autofocus><datalist id="vendorList">${vendorList}</datalist></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this for?" required></label><div class="form-grid"><label><span>Date</span><input name="expense_date" type="date" value="${today()}" required></label><label><span>Category</span><select name="category_id">${accountOptions(["expense"])}</select></label></div><label><span>Paid from</span><select name="payment_id">${accountOptions(["asset"])}</select></label>`;
+        if(type==="transaction") fields=`<div class="form-grid"><label><span>Direction</span><select name="direction"><option value="in" ${options.direction==="out"?"":"selected"}>Money in</option><option value="out" ${options.direction==="out"?"selected":""}>Money out</option></select></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this payment for?" required autofocus></label><div class="form-grid"><label><span>Date</span><input name="transaction_date" type="date" value="${today()}" required></label><label><span>Account</span><select name="account_id">${accountOptions(["asset"])}</select></label></div>`;
+        if(type==="journal") {
+          const draw=state.accounts.find(item=>item.code==="3100")?.id;
+          const checking=state.accounts.find(item=>item.code==="1000")?.id;
+          const ownerDraw=options.template==="owners-draw";
+          fields=`${ownerDraw?'<div class="balanced-note">✓ Owner’s draw template selected: debit Owner’s Draw, credit Business Checking.</div>':""}<div class="form-grid"><label><span>Entry date</span><input name="entry_date" type="date" value="${today()}" required></label><label><span>Reference</span><input name="reference" value="JE-${String(state.journals.length+1).padStart(4,"0")}" required></label></div><label><span>Memo</span><input name="memo" value="${ownerDraw?"Owner’s draw disbursement":""}" placeholder="Purpose of this journal entry" required autofocus></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label><div class="form-grid"><label><span>Debit account</span><select name="debit_account_id">${allAccountOptions(ownerDraw?draw:null)}</select></label><label><span>Credit account</span><select name="credit_account_id">${allAccountOptions(ownerDraw?checking:null)}</select></label></div><div class="balanced-note">Debits and credits will post for the same amount, so the entry always balances.</div>`;
+        }
+        if(type==="account") fields=`<div class="form-grid"><label><span>Account code</span><input name="code" placeholder="e.g. 6400" required autofocus></label><label><span>Type</span><select name="type"><option>asset</option><option>liability</option><option>equity</option><option>income</option><option selected>expense</option></select></label></div><label><span>Account name</span><input name="name" placeholder="e.g. Marketing & Advertising" required></label><label><span>Normal balance</span><select name="normal_balance"><option value="debit">Debit</option><option value="credit">Credit</option></select></label>`;
+        if(type==="contact") {
+          const person=state.contacts.find(item=>Number(item.id)===Number(options.contactId));
+          configs.contact[0]=person?"Update contact":"Add contact";
+          fields=`<input type="hidden" name="contact_id" value="${person?.id||""}"><div class="form-grid"><label><span>Contact type</span><select name="contact_type"><option value="employee" ${person?.type==="employee"?"selected":""}>Employee</option><option value="vendor" ${person?.type==="vendor"?"selected":""}>Vendor</option><option value="customer" ${person?.type==="customer"?"selected":""}>Customer</option><option value="partner" ${person?.type==="partner"?"selected":""}>Partner</option></select></label><label><span>Status</span><select name="status"><option ${person?.status!=="Inactive"?"selected":""}>Active</option><option ${person?.status==="Inactive"?"selected":""}>Inactive</option></select></label></div><label><span>Name</span><input name="name" value="${esc(person?.name||"")}" placeholder="Full name or company name" required autofocus></label><div class="form-grid"><label><span>Company</span><input name="company" value="${esc(person?.company||"")}" placeholder="Company name"></label><label><span>Role / title</span><input name="role" value="${esc(person?.role||"")}" placeholder="Role or title"></label><label><span>Email</span><input name="email" type="email" value="${esc(person?.email||"")}" placeholder="name@example.com"></label><label><span>Phone</span><input name="phone" value="${esc(person?.phone||"")}" placeholder="+1 555 000 0000"></label></div>`;
+        }
         $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${configs[type][0]}</h2><p>${configs[type][1]}</p></div><button class="close" data-close>×</button></div><form id="recordForm" data-type="${type}">${fields}<div class="form-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" type="submit">${configs[type][0]}</button></div></form></section></div>`;
       }
 
-      function addRecord(form) {
+      function openJournalDetail(entryId) {
+        const entry=state.journals.find(item=>Number(item.id)===Number(entryId)); if(!entry)return;
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${esc(entry.reference||"Journal entry")}</h2><p>${date(entry.entry_date)} · Posted and balanced</p></div><button class="close" data-close>×</button></div><div style="padding:22px 24px"><p style="margin:0;color:var(--muted);font-size:11px">${esc(entry.memo)}</p><div class="entry-lines"><div class="entry-line"><span>Debit · ${esc(account(entry.debit_account_id)?.name||"Unknown")}</span><b>${cash(entry.amount_cents,true)}</b></div><div class="entry-line"><span>Credit · ${esc(account(entry.credit_account_id)?.name||"Unknown")}</span><b>${cash(entry.amount_cents,true)}</b></div></div><div class="balanced-note">✓ Total debits equal total credits.</div><div class="form-actions"><button class="danger-button" data-reverse-journal="${entry.id}">Post reversing entry</button><button class="secondary" data-close>Close</button></div></div></section></div>`;
+      }
+
+      function openAccountDetail(accountId) {
+        const item=account(accountId); if(!item)return;
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${esc(item.code)} · ${esc(item.name)}</h2><p>${titleCase(item.type)} account</p></div><button class="close" data-close>×</button></div><div style="padding:22px 24px"><div class="summary" style="grid-template-columns:1fr 1fr"><article class="card"><span class="card-label">Current balance</span><strong>${cash(accountBalance(item),true)}</strong></article><article class="card"><span class="card-label">Normal balance</span><strong style="text-transform:capitalize">${esc(item.normal_balance||"debit")}</strong></article></div><button class="primary" data-open="journal">Post journal entry</button></div></section></div>`;
+      }
+
+      async function addRecord(form) {
         const data=Object.fromEntries(new FormData(form).entries());
         const type=form.dataset.type;
         const cents=Math.round(Number(data.amount||0)*100);
         if(type==="invoice"){
-          const record={id:id(),number:"INV-"+String(1048+state.invoices.length),customer:data.customer.trim(),amount_cents:cents,issue_date:data.issue_date,due_date:data.due_date,status:data.status,account_id:Number(data.account_id)};
+          const nextNumber=Math.max(1000,...state.invoices.map(item=>Number(String(item.number).replace(/\D/g,""))||0))+1;
+          const record={id:id(),number:"INV-"+String(nextNumber),customer:data.customer.trim(),amount_cents:cents,issue_date:data.issue_date,due_date:data.due_date,status:data.status,account_id:Number(data.account_id)};
           state.invoices.push(record);
           if(record.status==="paid") state.transactions.push({id:id(),direction:"in",description:`Payment from ${record.customer} · ${record.number}`,amount_cents:cents,transaction_date:record.issue_date,account_id:1,source:"invoice",source_id:record.id});
         }
@@ -410,35 +714,80 @@
           state.transactions.push({id:id(),direction:"out",description:`${record.vendor} · ${record.description}`,amount_cents:cents,transaction_date:record.expense_date,account_id:record.payment_id,source:"expense",source_id:record.id});
         }
         if(type==="transaction") state.transactions.push({id:id(),direction:data.direction,description:data.description.trim(),amount_cents:cents,transaction_date:data.transaction_date,account_id:Number(data.account_id),source:"manual"});
+        if(type==="journal"){
+          const debitId=Number(data.debit_account_id),creditId=Number(data.credit_account_id);
+          if(debitId===creditId)return notify("Debit and credit accounts must be different.");
+          const entry={id:id(),entry_date:data.entry_date,reference:data.reference.trim(),memo:data.memo.trim(),amount_cents:cents,debit_account_id:debitId,credit_account_id:creditId};
+          state.journals.push(entry);
+          const debitAccount=account(debitId),creditAccount=account(creditId);
+          if(creditAccount?.type==="asset"&&debitAccount?.type!=="asset")state.transactions.push({id:id(),direction:"out",description:`Journal · ${entry.memo}`,amount_cents:cents,transaction_date:entry.entry_date,account_id:creditId,source:"journal",source_id:entry.id});
+          else if(debitAccount?.type==="asset"&&creditAccount?.type!=="asset")state.transactions.push({id:id(),direction:"in",description:`Journal · ${entry.memo}`,amount_cents:cents,transaction_date:entry.entry_date,account_id:debitId,source:"journal",source_id:entry.id});
+        }
         if(type==="account"){
           if(state.accounts.some(a=>a.code===data.code.trim())) return notify("That account code already exists.");
-          state.accounts.push({id:id(),code:data.code.trim(),name:data.name.trim(),type:data.type,balance_cents:0});
+          state.accounts.push({id:id(),code:data.code.trim(),name:data.name.trim(),type:data.type,normal_balance:data.normal_balance,balance_cents:0});
         }
-        save(); $("#modalRoot").innerHTML=""; render(); notify(configsLabel(type)+" saved.");
+        if(type==="contact"){
+          const contactId=Number(data.contact_id);
+          const record={id:contactId||id(),type:data.contact_type,name:data.name.trim(),company:data.company.trim(),role:data.role.trim(),email:data.email.trim(),phone:data.phone.trim(),status:data.status};
+          const existingIndex=state.contacts.findIndex(item=>Number(item.id)===contactId);
+          if(existingIndex>=0)state.contacts[existingIndex]=record; else state.contacts.push(record);
+        }
+        try {
+          await save(); $("#modalRoot").innerHTML=""; render(); notify(configsLabel(type)+" saved and synced.");
+        } catch(error) {
+          notify("Could not save: "+(error.message||"sync failed"));
+        }
       }
-      const configsLabel=type=>({invoice:"Invoice",expense:"Expense",transaction:"Transaction",account:"Account"})[type];
+      const configsLabel=type=>({invoice:"Invoice",expense:"Expense",transaction:"Transaction",journal:"Journal entry",account:"Account",contact:"Contact"})[type];
 
       $("#nav").addEventListener("click",e=>{const btn=e.target.closest("[data-view]");if(!btn)return;view=btn.dataset.view;query="";$("#search").value="";closeMenu();render()});
-      $("#content").addEventListener("click",e=>{const open=e.target.closest("[data-open]");if(open)openForm(open.dataset.open);const go=e.target.closest("[data-goto]");if(go){view=go.dataset.goto;render()}});
-      $("#content").addEventListener("change",e=>{
+      $("#content").addEventListener("click",e=>{
+        const open=e.target.closest("[data-open]");if(open)openForm(open.dataset.open,{template:open.dataset.template,direction:open.dataset.direction});
+        const go=e.target.closest("[data-goto]");if(go){view=go.dataset.goto;query="";$("#search").value="";render()}
+        const filter=e.target.closest("[data-contact-filter]");if(filter){contactFilter=filter.dataset.contactFilter;render()}
+        const edit=e.target.closest("[data-edit-contact]");if(edit)openForm("contact",{contactId:edit.dataset.editContact});
+        const journal=e.target.closest("[data-view-journal]");if(journal)openJournalDetail(journal.dataset.viewJournal);
+        const accountRow=e.target.closest("[data-open-account]");if(accountRow)openAccountDetail(accountRow.dataset.openAccount);
+      });
+      $("#content").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[tabindex='0']")){e.preventDefault();e.target.click()}});
+      $("#content").addEventListener("change",async e=>{
         const select=e.target.closest("[data-invoice-status]"); if(!select)return;
         const invoice=state.invoices.find(i=>Number(i.id)===Number(select.dataset.invoiceStatus)); if(!invoice)return;
         const old=invoice.status; invoice.status=select.value;
         if(select.value==="paid"&&old!=="paid"&&!state.transactions.some(t=>t.source==="invoice"&&Number(t.source_id)===Number(invoice.id))) state.transactions.push({id:id(),direction:"in",description:`Payment from ${invoice.customer} · ${invoice.number}`,amount_cents:invoice.amount_cents,transaction_date:today(),account_id:1,source:"invoice",source_id:invoice.id});
-        save(); render(); notify("Invoice status updated.");
+        try { await save(); render(); notify("Invoice status updated and synced."); }
+        catch(error) { notify("Could not save: "+(error.message||"sync failed")); }
       });
       $("#newBtn").addEventListener("click",()=>openForm(meta[view].form));
       $("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
-      $("#modalRoot").addEventListener("click",e=>{if(e.target.matches("[data-close]")||e.target.classList.contains("modal-backdrop"))$("#modalRoot").innerHTML=""});
-      $("#modalRoot").addEventListener("submit",e=>{e.preventDefault();addRecord(e.target)});
+      $("#modalRoot").addEventListener("click",async e=>{
+        if(e.target.matches("[data-close]")||e.target.classList.contains("modal-backdrop")){$("#modalRoot").innerHTML="";return}
+        const open=e.target.closest("[data-open]");if(open){openForm(open.dataset.open,{template:open.dataset.template});return}
+        const reverse=e.target.closest("[data-reverse-journal]");
+        if(reverse&&confirm("Post a reversing journal entry with the debit and credit swapped?")){
+          const original=state.journals.find(item=>Number(item.id)===Number(reverse.dataset.reverseJournal));if(!original)return;
+          const entry={id:id(),entry_date:today(),reference:`REV-${original.reference||original.id}`,memo:`Reversal: ${original.memo}`,amount_cents:original.amount_cents,debit_account_id:original.credit_account_id,credit_account_id:original.debit_account_id,reverses_id:original.id};
+          state.journals.push(entry);
+          const debitAccount=account(entry.debit_account_id),creditAccount=account(entry.credit_account_id);
+          if(creditAccount?.type==="asset"&&debitAccount?.type!=="asset")state.transactions.push({id:id(),direction:"out",description:`Journal reversal · ${original.memo}`,amount_cents:entry.amount_cents,transaction_date:entry.entry_date,account_id:entry.credit_account_id,source:"journal",source_id:entry.id});
+          else if(debitAccount?.type==="asset"&&creditAccount?.type!=="asset")state.transactions.push({id:id(),direction:"in",description:`Journal reversal · ${original.memo}`,amount_cents:entry.amount_cents,transaction_date:entry.entry_date,account_id:entry.debit_account_id,source:"journal",source_id:entry.id});
+          await save();$("#modalRoot").innerHTML="";render();notify("Reversing journal entry posted.");
+        }
+      });
+      $("#modalRoot").addEventListener("submit",async e=>{e.preventDefault();await addRecord(e.target)});
       $("#backupBtn").addEventListener("click",()=>{
         const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
         const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=`vinebooks-backup-${today()}.json`; a.click(); URL.revokeObjectURL(url); notify("Backup downloaded.");
       });
+      $("#signoutBtn").addEventListener("click",async()=>{
+        await cloud?.auth.signOut();
+        currentUser=null; state=seed(); $("#app").hidden=true; showLogin("signin","You have signed out.");
+      });
       const closeMenu=()=>{$("#sidebar").classList.remove("open");$("#shade").classList.remove("show")};
       $("#menuBtn").addEventListener("click",()=>{$("#sidebar").classList.add("open");$("#shade").classList.add("show")});
       $("#shade").addEventListener("click",closeMenu);
-      render();
+      void boot();
     })();
   </script>
 </body>
