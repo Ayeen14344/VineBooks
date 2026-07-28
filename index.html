@@ -206,6 +206,7 @@
     .sync-pill.error { color:#9b4332; background:#fbe5e0 }
     .modal-backdrop { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:18px; background:rgba(9,30,23,.56); backdrop-filter:blur(5px) }
     .modal { width:min(560px,100%); max-height:calc(100vh - 36px); overflow:auto; border-radius:18px; background:var(--paper); box-shadow:0 30px 80px rgba(5,25,18,.3) }
+    .modal.wide { width:min(980px,100%) }
     .modal-head { display:flex; align-items:flex-start; justify-content:space-between; padding:22px 24px 18px; border-bottom:1px solid var(--line) }
     .modal-head h2 { margin:0; font:500 21px Georgia,serif }
     .modal-head p { margin:4px 0 0; color:var(--muted); font-size:9px }
@@ -216,6 +217,29 @@
     label span { display:block; margin-bottom:7px; color:#53605a; font-size:9px; font-weight:700 }
     input,select { width:100%; height:43px; padding:0 12px; border:1px solid #d7dcd4; border-radius:9px; outline:0; color:var(--ink); background:#fff; font-size:11px }
     input:focus,select:focus { border-color:var(--green2); box-shadow:0 0 0 3px rgba(30,93,74,.1) }
+    .line-items { margin:6px 0 16px; border:1px solid #d7dcd4; border-radius:12px; overflow:hidden; background:#fff }
+    .line-items-head { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:12px 14px; border-bottom:1px solid var(--line); background:#f2f4ef }
+    .line-items-head b { font-size:10px }
+    .line-items-head button { min-height:31px; padding:0 10px; border:1px solid #cbd5ca; border-radius:7px; color:var(--green); background:#fff; font-size:9px; font-weight:800; cursor:pointer }
+    .line-row { display:grid; align-items:end; gap:9px; padding:12px 14px; border-bottom:1px solid #eceee9 }
+    .line-row:last-child { border-bottom:0 }
+    .invoice-line { grid-template-columns:minmax(150px,1.5fr) 70px 105px minmax(145px,1fr) 100px 31px }
+    .expense-line { grid-template-columns:minmax(180px,1.7fr) minmax(155px,1fr) 115px 31px }
+    .journal-line { grid-template-columns:minmax(150px,1.1fr) minmax(150px,1.3fr) 110px 110px 31px }
+    .line-row label { margin:0 }
+    .line-row input,.line-row select { height:38px; padding-inline:9px; font-size:10px }
+    .line-total { min-height:38px; display:flex; align-items:center; justify-content:flex-end; font-size:10px; font-variant-numeric:tabular-nums; white-space:nowrap }
+    .remove-line { width:31px; height:31px; margin-bottom:3px; border:0; border-radius:7px; color:#9c4433; background:#fff0ec; font-size:16px; cursor:pointer }
+    .document-total { display:flex; align-items:center; justify-content:flex-end; gap:28px; padding:15px 16px; border-top:2px solid #d1d8ce; background:#f7f8f4 }
+    .document-total span { color:var(--muted); font-size:10px; font-weight:800; text-transform:uppercase }
+    .document-total b { min-width:120px; font:500 20px Georgia,serif; text-align:right }
+    .journal-totals { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:14px 16px; border-top:2px solid #d1d8ce; background:#f7f8f4 }
+    .journal-totals div { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:10px }
+    .journal-totals b { font:500 17px Georgia,serif }
+    .journal-balance { grid-column:1/-1; padding:9px 10px; border-radius:8px; color:#8d5b23; background:#f8edc7; font-size:9px; font-weight:750; text-align:center }
+    .journal-balance.balanced { color:#24674f; background:#e1f0e8 }
+    .gaap-note { margin-bottom:14px; padding:10px 12px; border-left:3px solid var(--green2); border-radius:0 8px 8px 0; color:#53605a; background:#edf3ee; font-size:9px; line-height:1.5 }
+    .primary:disabled { cursor:not-allowed; opacity:.45 }
     .form-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:10px; padding-top:18px; border-top:1px solid var(--line) }
     .toast { position:fixed; right:24px; bottom:24px; z-index:200; max-width:320px; padding:13px 16px; border-radius:10px; color:#fff; background:var(--green); box-shadow:0 15px 38px rgba(12,45,35,.25); font-size:11px; font-weight:700; transform:translateY(20px); opacity:0; pointer-events:none; transition:.2s }
     .toast.show { transform:none; opacity:1 }
@@ -249,6 +273,9 @@
       .contact-summary { grid-template-columns:1fr 1fr }
       .hero h2,.intro h2 { font-size:22px }
       .form-grid { grid-template-columns:1fr }
+      .line-row { grid-template-columns:1fr }
+      .line-row .remove-line { justify-self:end }
+      .line-total { justify-content:flex-start }
       .panel { padding-inline:17px }
       .account-panel { padding:0 }
     }
@@ -315,7 +342,7 @@
       const titleCase = value => value.charAt(0).toUpperCase()+value.slice(1);
 
       const seed = () => ({
-        schema_version:3,
+        schema_version:4,
         accounts:[
           {id:1,code:"1000",name:"Business Checking",type:"asset",normal_balance:"debit",balance_cents:0},
           {id:2,code:"1100",name:"Accounts Receivable",type:"asset",normal_balance:"debit",balance_cents:0},
@@ -368,11 +395,25 @@
           item.receivable_account_id=Number(item.receivable_account_id || item.account_id || defaultReceivable);
           item.account_id=item.receivable_account_id;
           item.income_account_id=Number(item.income_account_id || defaultIncome);
+          if(!Array.isArray(item.lines)||!item.lines.length) item.lines=[{id:id(),description:item.description||"Services",quantity:1,unit_price_cents:Number(item.amount_cents)||0,amount_cents:Number(item.amount_cents)||0,income_account_id:item.income_account_id}];
+          item.lines=item.lines.map(line=>{
+            const quantity=Math.max(0,Number(line.quantity)||1);
+            const amount=Number(line.amount_cents)||Math.round(quantity*(Number(line.unit_price_cents)||0));
+            return {id:line.id||id(),description:line.description||"Services",quantity,unit_price_cents:Number(line.unit_price_cents)||Math.round(amount/quantity),amount_cents:amount,income_account_id:Number(line.income_account_id||item.income_account_id||defaultIncome)};
+          });
+          item.amount_cents=total(item.lines);
+          item.income_account_id=item.lines[0]?.income_account_id||item.income_account_id;
         });
         input.expenses.forEach(item=>{
           item.payee=item.payee || item.vendor || "";
           item.vendor=item.payee;
           item.expense_account_id=Number(item.expense_account_id || item.category_id);
+          item.category_id=item.expense_account_id;
+          if(!Array.isArray(item.lines)||!item.lines.length) item.lines=[{id:id(),description:item.description||"Business expense",amount_cents:Number(item.amount_cents)||0,expense_account_id:item.expense_account_id}];
+          item.lines=item.lines.map(line=>({id:line.id||id(),description:line.description||"Business expense",amount_cents:Number(line.amount_cents)||0,expense_account_id:Number(line.expense_account_id||item.expense_account_id)}));
+          item.amount_cents=total(item.lines);
+          item.description=item.lines.map(line=>line.description).join("; ");
+          item.expense_account_id=item.lines[0]?.expense_account_id||item.expense_account_id;
           item.category_id=item.expense_account_id;
           if(!item.payee_type) {
             const match=input.contacts.find(person=>person.name.trim().toLowerCase()===item.payee.trim().toLowerCase());
@@ -380,7 +421,19 @@
             item.payee_contact_id=match?.id || null;
           }
         });
-        input.schema_version=3;
+        input.journals.forEach(entry=>{
+          if(!Array.isArray(entry.lines)||!entry.lines.length) entry.lines=[
+            {id:id(),account_id:Number(entry.debit_account_id),description:entry.memo||"",debit_cents:Number(entry.amount_cents)||0,credit_cents:0},
+            {id:id(),account_id:Number(entry.credit_account_id),description:entry.memo||"",debit_cents:0,credit_cents:Number(entry.amount_cents)||0}
+          ];
+          entry.lines=entry.lines.map(line=>({id:line.id||id(),account_id:Number(line.account_id),description:line.description||"",debit_cents:Number(line.debit_cents)||0,credit_cents:Number(line.credit_cents)||0}));
+          const firstDebit=entry.lines.find(line=>line.debit_cents>0),firstCredit=entry.lines.find(line=>line.credit_cents>0);
+          entry.amount_cents=entry.lines.reduce((sum,line)=>sum+line.debit_cents,0);
+          entry.debit_account_id=firstDebit?.account_id||entry.debit_account_id;
+          entry.credit_account_id=firstCredit?.account_id||entry.credit_account_id;
+          entry.basis=entry.basis||"accrual";
+        });
+        input.schema_version=4;
         return input;
       }
 
@@ -411,24 +464,42 @@
         state.journals=state.journals.filter(item=>!(item.source===source&&Number(item.source_id)===Number(sourceId)));
         state.transactions=state.transactions.filter(item=>!(item.source===source&&Number(item.source_id)===Number(sourceId)));
       };
+      const journalLines = entry => Array.isArray(entry.lines)&&entry.lines.length ? entry.lines : [
+        {account_id:entry.debit_account_id,description:entry.memo||"",debit_cents:Number(entry.amount_cents)||0,credit_cents:0},
+        {account_id:entry.credit_account_id,description:entry.memo||"",debit_cents:0,credit_cents:Number(entry.amount_cents)||0}
+      ];
+      const journalTotals = entry => journalLines(entry).reduce((sum,line)=>({debit:sum.debit+(Number(line.debit_cents)||0),credit:sum.credit+(Number(line.credit_cents)||0)}),{debit:0,credit:0});
+      const isCashAccount = item => item?.type==="asset"&&(/cash|checking|bank/i.test(item.name)||item.code==="1000");
+      const syncJournalCashMovements = entry => {
+        state.transactions=state.transactions.filter(item=>!(item.source==="journal"&&Number(item.source_id)===Number(entry.id)));
+        journalLines(entry).forEach(line=>{
+          const cashAccount=account(line.account_id);
+          if(!isCashAccount(cashAccount))return;
+          if(Number(line.debit_cents)>0) state.transactions.push({id:id(),direction:"in",description:`Journal · ${entry.memo} · ${cashAccount.name}`,amount_cents:Number(line.debit_cents),transaction_date:entry.entry_date,account_id:cashAccount.id,source:"journal",source_id:entry.id});
+          if(Number(line.credit_cents)>0) state.transactions.push({id:id(),direction:"out",description:`Journal · ${entry.memo} · ${cashAccount.name}`,amount_cents:Number(line.credit_cents),transaction_date:entry.entry_date,account_id:cashAccount.id,source:"journal",source_id:entry.id});
+        });
+      };
       const syncInvoicePostings = invoice => {
         removeSourceRecords("invoice",invoice.id);
         if(invoice.status==="draft")return;
         const receivableId=Number(invoice.receivable_account_id||invoice.account_id);
-        const incomeId=Number(invoice.income_account_id);
-        state.journals.push({id:id(),entry_date:invoice.issue_date,reference:invoice.number,memo:`Invoice to ${invoice.customer}`,amount_cents:invoice.amount_cents,debit_account_id:receivableId,credit_account_id:incomeId,source:"invoice",source_id:invoice.id,posting_type:"sale"});
+        const saleLines=[{id:id(),account_id:receivableId,description:`Accounts receivable · ${invoice.customer}`,debit_cents:invoice.amount_cents,credit_cents:0},...(invoice.lines||[]).map(line=>({id:id(),account_id:Number(line.income_account_id),description:line.description,debit_cents:0,credit_cents:Number(line.amount_cents)||0}))];
+        state.journals.push({id:id(),entry_date:invoice.issue_date,reference:invoice.number,memo:`Invoice to ${invoice.customer}`,amount_cents:invoice.amount_cents,lines:saleLines,debit_account_id:receivableId,credit_account_id:saleLines.find(line=>line.credit_cents>0)?.account_id,source:"invoice",source_id:invoice.id,posting_type:"sale",basis:"accrual"});
         if(invoice.status==="paid") {
           const checkingId=Number(state.accounts.find(item=>item.code==="1000")?.id || state.accounts.find(item=>item.type==="asset")?.id);
           const paidDate=invoice.paid_date||invoice.issue_date;
-          state.journals.push({id:id(),entry_date:paidDate,reference:`PAY-${invoice.number}`,memo:`Payment from ${invoice.customer}`,amount_cents:invoice.amount_cents,debit_account_id:checkingId,credit_account_id:receivableId,source:"invoice",source_id:invoice.id,posting_type:"payment"});
+          state.journals.push({id:id(),entry_date:paidDate,reference:`PAY-${invoice.number}`,memo:`Payment from ${invoice.customer}`,amount_cents:invoice.amount_cents,lines:[{id:id(),account_id:checkingId,description:"Cash received",debit_cents:invoice.amount_cents,credit_cents:0},{id:id(),account_id:receivableId,description:"Clear accounts receivable",debit_cents:0,credit_cents:invoice.amount_cents}],debit_account_id:checkingId,credit_account_id:receivableId,source:"invoice",source_id:invoice.id,posting_type:"payment",basis:"accrual"});
           state.transactions.push({id:id(),direction:"in",description:`Payment from ${invoice.customer} · ${invoice.number}`,amount_cents:invoice.amount_cents,transaction_date:paidDate,account_id:checkingId,source:"invoice",source_id:invoice.id});
         }
       };
       const accountBalance = item => {
         let balance=Number(item.balance_cents)||0;
         (state.journals||[]).forEach(entry=>{
-          if(Number(entry.debit_account_id)===Number(item.id)) balance+=(item.normal_balance==="credit"?-1:1)*Number(entry.amount_cents||0);
-          if(Number(entry.credit_account_id)===Number(item.id)) balance+=(item.normal_balance==="credit"?1:-1)*Number(entry.amount_cents||0);
+          journalLines(entry).forEach(line=>{
+            if(Number(line.account_id)!==Number(item.id))return;
+            balance+=(item.normal_balance==="credit"?-1:1)*Number(line.debit_cents||0);
+            balance+=(item.normal_balance==="credit"?1:-1)*Number(line.credit_cents||0);
+          });
         });
         return balance;
       };
@@ -533,7 +604,7 @@
         const { data,error }=await cloud.from("vinebooks_data").select("payload").eq("user_id",currentUser.id).maybeSingle();
         if(error) throw error;
         if(data?.payload && Array.isArray(data.payload.accounts)) {
-          const needsUpgrade=Number(data.payload.schema_version||0)<2;
+          const needsUpgrade=Number(data.payload.schema_version||0)<4;
           state=normalizeState(data.payload);
           if(needsUpgrade) await save();
           return false;
@@ -629,7 +700,7 @@
         </section>
         <section class="panel"><div class="panel-head"><div><p class="kicker">Sales</p><h3>All invoices</h3></div><small>${items.length} records</small></div>
         ${items.length?`<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Income account</th><th>Issued</th><th>Due</th><th>Status</th><th class="right">Amount</th></tr></thead><tbody>
-        ${items.map(i=>`<tr><td><b>${esc(i.number)}</b></td><td>${esc(i.customer)}</td><td><span class="tag">${esc(account(i.income_account_id)?.name||"Uncategorized")}</span></td><td>${date(i.issue_date)}</td><td>${date(i.due_date)}</td><td><select class="status ${i.status}" data-invoice-status="${i.id}"><option ${i.status==="draft"?"selected":""}>draft</option><option ${i.status==="sent"?"selected":""}>sent</option><option ${i.status==="paid"?"selected":""}>paid</option><option ${i.status==="overdue"?"selected":""}>overdue</option></select></td><td class="right"><b>${cash(i.amount_cents,true)}</b></td></tr>`).join("")}
+        ${items.map(i=>`<tr><td><b>${esc(i.number)}</b><br><small>${i.lines?.length||1} line item${(i.lines?.length||1)===1?"":"s"}</small></td><td>${esc(i.customer)}</td><td><span class="tag">${esc([...new Set((i.lines||[]).map(line=>account(line.income_account_id)?.name).filter(Boolean))].join(", ")||account(i.income_account_id)?.name||"Uncategorized")}</span></td><td>${date(i.issue_date)}</td><td>${date(i.due_date)}</td><td><select class="status ${i.status}" data-invoice-status="${i.id}"><option ${i.status==="draft"?"selected":""}>draft</option><option ${i.status==="sent"?"selected":""}>sent</option><option ${i.status==="paid"?"selected":""}>paid</option><option ${i.status==="overdue"?"selected":""}>overdue</option></select></td><td class="right"><b>${cash(i.amount_cents,true)}</b></td></tr>`).join("")}
         </tbody></table></div>`:'<div class="empty">No invoices match your search.</div>'}</section>`;
       }
 
@@ -638,7 +709,7 @@
         return `<section class="intro"><div><span class="eyebrow">Purchases</span><h2>Know exactly where the money goes.</h2><p>Each expense is also recorded automatically in the money-out ledger.</p></div><div class="intro-stat"><span>Total expenses</span><b>${cash(total(state.expenses))}</b></div></section>
         <section class="panel"><div class="panel-head"><div><p class="kicker">Spending</p><h3>Expense records</h3></div><small>${items.length} records</small></div>
         ${items.length?`<div class="table-wrap"><table><thead><tr><th>Paid to</th><th>Type</th><th>Description</th><th>Expense account</th><th>Date</th><th>Paid from</th><th class="right">Amount</th></tr></thead><tbody>
-        ${items.map(e=>`<tr><td><b>${esc(e.payee||e.vendor)}</b></td><td><span class="type-pill">${esc(e.payee_type||"vendor")}</span></td><td>${esc(e.description)}</td><td><span class="tag">${esc(account(e.expense_account_id||e.category_id)?.name||"Uncategorized")}</span></td><td>${date(e.expense_date)}</td><td>${esc(account(e.payment_id)?.name||"—")}</td><td class="right amount out"><b>−${cash(e.amount_cents,true)}</b></td></tr>`).join("")}
+        ${items.map(e=>`<tr><td><b>${esc(e.payee||e.vendor)}</b></td><td><span class="type-pill">${esc(e.payee_type||"vendor")}</span></td><td>${esc((e.lines||[]).map(line=>line.description).join("; ")||e.description)}<br><small>${e.lines?.length||1} line item${(e.lines?.length||1)===1?"":"s"}</small></td><td><span class="tag">${esc([...new Set((e.lines||[]).map(line=>account(line.expense_account_id)?.name).filter(Boolean))].join(", ")||account(e.expense_account_id||e.category_id)?.name||"Uncategorized")}</span></td><td>${date(e.expense_date)}</td><td>${esc(account(e.payment_id)?.name||"—")}</td><td class="right amount out"><b>−${cash(e.amount_cents,true)}</b></td></tr>`).join("")}
         </tbody></table></div>`:'<div class="empty">No expenses match your search.</div>'}</section>`;
       }
 
@@ -655,18 +726,21 @@
 
       function journals() {
         const items=filtered(state.journals.slice().sort((a,b)=>b.entry_date.localeCompare(a.entry_date)));
+        const debitTotal=items.reduce((sum,entry)=>sum+journalTotals(entry).debit,0);
+        const ownerDrawTotal=items.reduce((sum,entry)=>sum+journalLines(entry).filter(line=>Number(line.debit_cents)>0&&account(line.account_id)?.code==="3100").reduce((lineSum,line)=>lineSum+Number(line.debit_cents),0),0);
+        const names=(entry,side)=>[...new Set(journalLines(entry).filter(line=>Number(line[side+"_cents"])>0).map(line=>account(line.account_id)?.name||"Unknown"))].join(", ");
         return `<section class="journal-template">
           <div><span class="eyebrow">Common entry</span><h3>Disburse an owner’s draw</h3><p>Debit Owner’s Draw and credit Business Checking in one balanced entry.</p></div>
           <button class="primary" data-open="journal" data-template="owners-draw">Post owner’s draw</button>
         </section>
         <section class="summary">
           <article class="card clickable" tabindex="0" data-open="journal"><span class="card-label">Journal entries</span><strong>${items.length}</strong><div class="card-sub">Create balanced entry →</div></article>
-          <article class="card"><span class="card-label">Total debits</span><strong>${cash(total(items))}</strong><div class="card-sub">Always equals credits</div></article>
-          <article class="card"><span class="card-label">Owner’s draw posted</span><strong>${cash(total(items.filter(item=>account(item.debit_account_id)?.code==="3100")))}</strong><div class="card-sub">Equity withdrawals</div></article>
+          <article class="card"><span class="card-label">Total debits</span><strong>${cash(debitTotal)}</strong><div class="card-sub">Always equals credits</div></article>
+          <article class="card"><span class="card-label">Owner’s draw posted</span><strong>${cash(ownerDrawTotal)}</strong><div class="card-sub">Equity withdrawals</div></article>
         </section>
         <section class="panel"><div class="panel-head"><div><p class="kicker">General ledger</p><h3>Posted journal entries</h3></div><small>${items.length} records</small></div>
-        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th>Debit account</th><th>Credit account</th><th class="right">Amount</th></tr></thead><tbody>
-        ${items.map(entry=>`<tr class="journal-row" tabindex="0" data-view-journal="${entry.id}"><td>${date(entry.entry_date)}</td><td><b>${esc(entry.reference||"JE")}</b></td><td>${esc(entry.memo)}</td><td class="debit">${esc(account(entry.debit_account_id)?.name||"—")}</td><td class="credit">${esc(account(entry.credit_account_id)?.name||"—")}</td><td class="right"><b>${cash(entry.amount_cents,true)}</b></td></tr>`).join("")}
+        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th>Debit accounts</th><th>Credit accounts</th><th class="right">Total</th></tr></thead><tbody>
+        ${items.map(entry=>`<tr class="journal-row" tabindex="0" data-view-journal="${entry.id}"><td>${date(entry.entry_date)}</td><td><b>${esc(entry.reference||"JE")}</b><br><small>${journalLines(entry).length} lines</small></td><td>${esc(entry.memo)}</td><td class="debit">${esc(names(entry,"debit")||"—")}</td><td class="credit">${esc(names(entry,"credit")||"—")}</td><td class="right"><b>${cash(journalTotals(entry).debit,true)}</b></td></tr>`).join("")}
         </tbody></table></div>`:'<div class="empty">No journal entries yet. Post a balanced entry to begin.</div>'}</section>`;
       }
 
@@ -694,8 +768,11 @@
       function reportAccountBalance(item) {
         let balance=Number(item.balance_cents)||0;
         (state.journals||[]).filter(entry=>entry.entry_date<=today()).forEach(entry=>{
-          if(Number(entry.debit_account_id)===Number(item.id)) balance+=(item.normal_balance==="credit"?-1:1)*Number(entry.amount_cents||0);
-          if(Number(entry.credit_account_id)===Number(item.id)) balance+=(item.normal_balance==="credit"?1:-1)*Number(entry.amount_cents||0);
+          journalLines(entry).forEach(line=>{
+            if(Number(line.account_id)!==Number(item.id))return;
+            balance+=(item.normal_balance==="credit"?-1:1)*Number(line.debit_cents||0);
+            balance+=(item.normal_balance==="credit"?1:-1)*Number(line.credit_cents||0);
+          });
         });
         const expectedNormal=({asset:"debit",expense:"debit",liability:"credit",equity:"credit",income:"credit"})[item.type];
         return balance*(item.normal_balance===expectedNormal?1:-1);
@@ -719,7 +796,7 @@
             <section class="report-section"><h4>Income</h4>${reportRows(income)}<div class="report-row report-total"><span></span><span>Total income</span><span class="report-amount">${cash(revenue,true)}</span></div></section>
             <section class="report-section"><h4>Expenses</h4>${reportRows(expense)}<div class="report-row report-total"><span></span><span>Total expenses</span><span class="report-amount">${cash(expensesTotal,true)}</span></div></section>
             <div class="report-result ${netProfit<0?"loss":""}"><span>${netProfit<0?"Net loss":"Net profit"}</span><b>${cash(netProfit,true)}</b></div>
-            <div class="report-note">Calculated from posted journal entries and account opening balances.</div>
+            <div class="report-note">Calculated from GAAP-aligned accrual-basis journal entries and account opening balances.</div>
           </article>`;
         return `<section class="intro" style="background:#244b51"><div><span class="eyebrow">Financial reports</span><h2>Balance Sheet</h2><p>Review what the business owns, owes, and the owner’s equity.</p></div><div class="intro-stat"><span>Total assets</span><b>${cash(assetTotal)}</b></div></section>${tabs}
           <article class="panel report-sheet">
@@ -729,7 +806,7 @@
             <section class="report-section"><h4>Equity</h4>${reportRows(equity)}<div class="report-row"><span class="code">CURRENT</span><span>Current earnings</span><span class="report-amount">${cash(netProfit,true)}</span></div><div class="report-row report-total"><span></span><span>Total equity</span><span class="report-amount">${cash(equityTotal,true)}</span></div></section>
             <div class="report-result"><span>Total liabilities &amp; equity</span><b>${cash(liabilityTotal+equityTotal,true)}</b></div>
             <div class="report-check ${Math.abs(difference)>1?"warning":""}">${Math.abs(difference)<=1?"✓ Balance sheet is balanced":`Balance difference: ${cash(difference,true)}`}</div>
-            <div class="report-note">Current earnings come from the Profit &amp; Loss report. Reports use posted journal entries and account opening balances.</div>
+            <div class="report-note">Current earnings come from the Profit &amp; Loss report. Reports use GAAP-aligned accrual-basis journal entries and account opening balances.</div>
           </article>`;
       }
 
@@ -753,12 +830,81 @@
         document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
       }
 
-      function accountOptions(types) {
-        return state.accounts.filter(a=>types.includes(a.type)).map(a=>`<option value="${a.id}">${esc(a.code)} · ${esc(a.name)}</option>`).join("");
+      function accountOptions(types,selected) {
+        return state.accounts.filter(a=>types.includes(a.type)).sort((a,b)=>a.code.localeCompare(b.code)).map(a=>`<option value="${a.id}" ${Number(a.id)===Number(selected)?"selected":""}>${esc(a.code)} · ${esc(a.name)}</option>`).join("");
       }
 
       function allAccountOptions(selected) {
         return state.accounts.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(a=>`<option value="${a.id}" ${Number(a.id)===Number(selected)?"selected":""}>${esc(a.code)} · ${esc(a.name)}</option>`).join("");
+      }
+
+      function invoiceLineRow(values={}) {
+        const quantity=Number(values.quantity)||1;
+        const unitCents=Number(values.unit_price_cents)||0;
+        return `<div class="line-row invoice-line" data-line-row>
+          <label><span>Description</span><input data-field="description" value="${esc(values.description||"")}" placeholder="Service or product" required></label>
+          <label><span>Qty</span><input data-field="quantity" type="number" min=".01" step=".01" value="${quantity}" required></label>
+          <label><span>Rate</span><input data-field="unit-price" type="number" min=".01" step=".01" value="${unitCents?(unitCents/100).toFixed(2):""}" placeholder="0.00" required></label>
+          <label><span>Income account</span><select data-field="income-account" required>${accountOptions(["income"],values.income_account_id)}</select></label>
+          <div class="line-total" data-line-total>${cash(Math.round(quantity*unitCents),true)}</div>
+          <button class="remove-line" type="button" data-remove-line aria-label="Remove line">×</button>
+        </div>`;
+      }
+
+      function expenseLineRow(values={}) {
+        return `<div class="line-row expense-line" data-line-row>
+          <label><span>Description</span><input data-field="description" value="${esc(values.description||"")}" placeholder="What was purchased?" required></label>
+          <label><span>Expense account</span><select data-field="expense-account" required>${accountOptions(["expense"],values.expense_account_id)}</select></label>
+          <label><span>Amount</span><input data-field="amount" type="number" min=".01" step=".01" value="${values.amount_cents?(Number(values.amount_cents)/100).toFixed(2):""}" placeholder="0.00" required></label>
+          <button class="remove-line" type="button" data-remove-line aria-label="Remove line">×</button>
+        </div>`;
+      }
+
+      function journalLineRow(values={}) {
+        return `<div class="line-row journal-line" data-line-row>
+          <label><span>Account</span><select data-field="account" required>${allAccountOptions(values.account_id)}</select></label>
+          <label><span>Description</span><input data-field="description" value="${esc(values.description||"")}" placeholder="Line memo"></label>
+          <label><span>Debit</span><input data-field="debit" type="number" min="0" step=".01" value="${values.debit_cents?(Number(values.debit_cents)/100).toFixed(2):""}" placeholder="0.00"></label>
+          <label><span>Credit</span><input data-field="credit" type="number" min="0" step=".01" value="${values.credit_cents?(Number(values.credit_cents)/100).toFixed(2):""}" placeholder="0.00"></label>
+          <button class="remove-line" type="button" data-remove-line aria-label="Remove line">×</button>
+        </div>`;
+      }
+
+      function updateFormTotals(form) {
+        if(!form)return;
+        const type=form.dataset.type;
+        const rows=[...form.querySelectorAll("[data-line-row]")];
+        if(type==="invoice") {
+          let totalCents=0;
+          rows.forEach(row=>{
+            const quantity=Math.max(0,Number(row.querySelector('[data-field="quantity"]').value)||0);
+            const unitCents=Math.round((Number(row.querySelector('[data-field="unit-price"]').value)||0)*100);
+            const amount=Math.round(quantity*unitCents);
+            totalCents+=amount;
+            row.querySelector("[data-line-total]").textContent=cash(amount,true);
+          });
+          form.querySelector("[data-document-total]").textContent=cash(totalCents,true);
+        }
+        if(type==="expense") {
+          const totalCents=rows.reduce((sum,row)=>sum+Math.round((Number(row.querySelector('[data-field="amount"]').value)||0)*100),0);
+          form.querySelector("[data-document-total]").textContent=cash(totalCents,true);
+        }
+        if(type==="journal") {
+          let debit=0,credit=0,hasDoubleSidedLine=false;
+          rows.forEach(row=>{
+            const rowDebit=Math.round((Number(row.querySelector('[data-field="debit"]').value)||0)*100);
+            const rowCredit=Math.round((Number(row.querySelector('[data-field="credit"]').value)||0)*100);
+            debit+=rowDebit;credit+=rowCredit;
+            if(rowDebit>0&&rowCredit>0)hasDoubleSidedLine=true;
+          });
+          const balanced=debit>0&&debit===credit&&!hasDoubleSidedLine;
+          form.querySelector("[data-debit-total]").textContent=cash(debit,true);
+          form.querySelector("[data-credit-total]").textContent=cash(credit,true);
+          const status=form.querySelector("[data-journal-balance]");
+          status.classList.toggle("balanced",balanced);
+          status.textContent=balanced?"✓ Balanced — ready to post":hasDoubleSidedLine?"Each line must contain either a debit or a credit, not both.":`Difference: ${cash(Math.abs(debit-credit),true)} · Debits must equal credits`;
+          form.querySelector('[type="submit"]').disabled=!balanced;
+        }
       }
 
       function openForm(type,options={}) {
@@ -766,21 +912,21 @@
           invoice:["Create invoice","Record what a customer owes you."],
           expense:["Record expense","Add a business purchase to your books."],
           transaction:["Record money","Log a cash movement."],
-          journal:["Post journal entry","Create one balanced debit and credit."],
+          journal:["Post journal entry","Enter as many debit and credit lines as needed."],
           account:["Add account","Extend your chart of accounts."],
           contact:["Add contact","Create an employee, vendor, customer, or partner."]
         };
         let fields="";
         const customerList=state.contacts.filter(item=>item.type==="customer").map(item=>`<option value="${esc(item.name)}"></option>`).join("");
         const payeeList=state.contacts.filter(item=>item.type==="vendor"||item.type==="employee").map(item=>`<option value="${esc(item.name)}" label="${titleCase(item.type)}"></option>`).join("");
-        if(type==="invoice") fields=`<label><span>Customer</span><input name="customer" list="customerList" placeholder="Choose or type a customer" required autofocus><datalist id="customerList">${customerList}</datalist></label><div class="form-grid"><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label><label><span>Status</span><select name="status"><option>sent</option><option>draft</option><option>paid</option><option>overdue</option></select></label><label><span>Issue date</span><input name="issue_date" type="date" value="${today()}" required></label><label><span>Due date</span><input name="due_date" type="date" value="${addDays(30)}" required></label></div><div class="form-grid"><label><span>Income account</span><select name="income_account_id" required>${accountOptions(["income"])}</select></label><label><span>Receivable account</span><select name="receivable_account_id" required>${accountOptions(["asset"])}</select></label></div>`;
-        if(type==="expense") fields=`<div class="form-grid"><label><span>Paid to (vendor or employee)</span><input name="payee" list="payeeList" placeholder="Choose or type a payee" required autofocus><datalist id="payeeList">${payeeList}</datalist></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this for?" required></label><div class="form-grid"><label><span>Date</span><input name="expense_date" type="date" value="${today()}" required></label><label><span>Expense account</span><select name="expense_account_id" required>${accountOptions(["expense"])}</select></label></div><label><span>Paid from</span><select name="payment_id" required>${accountOptions(["asset"])}</select></label>`;
-        if(type==="transaction") fields=`<div class="form-grid"><label><span>Direction</span><select name="direction"><option value="in" ${options.direction==="out"?"":"selected"}>Money in</option><option value="out" ${options.direction==="out"?"selected":""}>Money out</option></select></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this payment for?" required autofocus></label><div class="form-grid"><label><span>Date</span><input name="transaction_date" type="date" value="${today()}" required></label><label><span>Account</span><select name="account_id">${accountOptions(["asset"])}</select></label></div>`;
+        if(type==="invoice") fields=`<div class="form-grid"><label><span>Customer</span><input name="customer" list="customerList" placeholder="Choose or type a customer" required autofocus><datalist id="customerList">${customerList}</datalist></label><label><span>Status</span><select name="status"><option>sent</option><option>draft</option><option>paid</option><option>overdue</option></select></label><label><span>Issue date</span><input name="issue_date" type="date" value="${today()}" required></label><label><span>Due date</span><input name="due_date" type="date" value="${addDays(30)}" required></label></div><label><span>Receivable account</span><select name="receivable_account_id" required>${accountOptions(["asset"],state.accounts.find(item=>item.code==="1100")?.id)}</select></label><div class="line-items" data-lines="invoice"><div class="line-items-head"><b>Invoice line items</b><button type="button" data-add-line="invoice">＋ Add line</button></div><div data-line-list>${invoiceLineRow()}</div><div class="document-total"><span>Invoice total</span><b data-document-total>${cash(0,true)}</b></div></div><div class="gaap-note">Accrual entry: debit Accounts Receivable and credit the income account selected on each line. Draft invoices are not posted until sent.</div>`;
+        if(type==="expense") fields=`<div class="form-grid"><label><span>Paid to (vendor or employee)</span><input name="payee" list="payeeList" placeholder="Choose or type a payee" required autofocus><datalist id="payeeList">${payeeList}</datalist></label><label><span>Date</span><input name="expense_date" type="date" value="${today()}" required></label></div><label><span>Paid from</span><select name="payment_id" required>${accountOptions(["asset"],state.accounts.find(item=>item.code==="1000")?.id)}</select></label><div class="line-items" data-lines="expense"><div class="line-items-head"><b>Expense line items</b><button type="button" data-add-line="expense">＋ Add line</button></div><div data-line-list>${expenseLineRow()}</div><div class="document-total"><span>Expense total</span><b data-document-total>${cash(0,true)}</b></div></div><div class="gaap-note">Accrual entry: debit each selected expense account and credit the payment account for the total.</div>`;
+        if(type==="transaction") fields=`<div class="form-grid"><label><span>Direction</span><select name="direction"><option value="in" ${options.direction==="out"?"":"selected"}>Money in</option><option value="out" ${options.direction==="out"?"selected":""}>Money out</option></select></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this payment for?" required autofocus></label><div class="form-grid"><label><span>Date</span><input name="transaction_date" type="date" value="${today()}" required></label><label><span>Cash / bank account</span><select name="account_id">${accountOptions(["asset"],state.accounts.find(item=>item.code==="1000")?.id)}</select></label></div><label><span>Offset account</span><select name="offset_account_id">${allAccountOptions(options.direction==="out"?state.accounts.find(item=>item.type==="expense")?.id:state.accounts.find(item=>item.type==="income")?.id)}</select></label><div class="gaap-note">A balanced journal entry will be created automatically: cash is debited for money in and credited for money out.</div>`;
         if(type==="journal") {
           const draw=state.accounts.find(item=>item.code==="3100")?.id;
           const checking=state.accounts.find(item=>item.code==="1000")?.id;
           const ownerDraw=options.template==="owners-draw";
-          fields=`${ownerDraw?'<div class="balanced-note">✓ Owner’s draw template selected: debit Owner’s Draw, credit Business Checking.</div>':""}<div class="form-grid"><label><span>Entry date</span><input name="entry_date" type="date" value="${today()}" required></label><label><span>Reference</span><input name="reference" value="JE-${String(state.journals.length+1).padStart(4,"0")}" required></label></div><label><span>Memo</span><input name="memo" value="${ownerDraw?"Owner’s draw disbursement":""}" placeholder="Purpose of this journal entry" required autofocus></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label><div class="form-grid"><label><span>Debit account</span><select name="debit_account_id">${allAccountOptions(ownerDraw?draw:null)}</select></label><label><span>Credit account</span><select name="credit_account_id">${allAccountOptions(ownerDraw?checking:null)}</select></label></div><div class="balanced-note">Debits and credits will post for the same amount, so the entry always balances.</div>`;
+          fields=`${ownerDraw?'<div class="balanced-note">✓ Owner’s draw template selected. Enter the same amount on the debit and credit lines.</div>':""}<div class="form-grid"><label><span>Entry date</span><input name="entry_date" type="date" value="${today()}" required></label><label><span>Reference</span><input name="reference" value="JE-${String(state.journals.length+1).padStart(4,"0")}" required></label></div><label><span>Memo</span><input name="memo" value="${ownerDraw?"Owner’s draw disbursement":""}" placeholder="Purpose of this journal entry" required autofocus></label><div class="line-items" data-lines="journal"><div class="line-items-head"><b>Journal lines</b><button type="button" data-add-line="journal">＋ Add line</button></div><div data-line-list>${journalLineRow({account_id:ownerDraw?draw:null,description:ownerDraw?"Owner’s draw":""})}${journalLineRow({account_id:ownerDraw?checking:null,description:ownerDraw?"Cash disbursed":""})}</div><div class="journal-totals"><div><span>Total debits</span><b data-debit-total>${cash(0,true)}</b></div><div><span>Total credits</span><b data-credit-total>${cash(0,true)}</b></div><div class="journal-balance" data-journal-balance>Difference: ${cash(0,true)} · Enter equal debits and credits</div></div></div><div class="gaap-note">Double-entry control: the entry cannot be saved unless total debits equal total credits and every line uses only one side.</div>`;
         }
         if(type==="account") fields=`<div class="form-grid"><label><span>Account code</span><input name="code" placeholder="e.g. 6400" required autofocus></label><label><span>Type</span><select name="type"><option>asset</option><option>liability</option><option>equity</option><option>income</option><option selected>expense</option></select></label></div><label><span>Account name</span><input name="name" placeholder="e.g. Marketing & Advertising" required></label><label><span>Normal balance</span><select name="normal_balance"><option value="debit">Debit</option><option value="credit">Credit</option></select></label>`;
         if(type==="contact") {
@@ -788,12 +934,15 @@
           configs.contact[0]=person?"Update contact":"Add contact";
           fields=`<input type="hidden" name="contact_id" value="${person?.id||""}"><div class="form-grid"><label><span>Contact type</span><select name="contact_type"><option value="employee" ${person?.type==="employee"?"selected":""}>Employee</option><option value="vendor" ${person?.type==="vendor"?"selected":""}>Vendor</option><option value="customer" ${person?.type==="customer"?"selected":""}>Customer</option><option value="partner" ${person?.type==="partner"?"selected":""}>Partner</option></select></label><label><span>Status</span><select name="status"><option ${person?.status!=="Inactive"?"selected":""}>Active</option><option ${person?.status==="Inactive"?"selected":""}>Inactive</option></select></label></div><label><span>Name</span><input name="name" value="${esc(person?.name||"")}" placeholder="Full name or company name" required autofocus></label><div class="form-grid"><label><span>Company</span><input name="company" value="${esc(person?.company||"")}" placeholder="Company name"></label><label><span>Role / title</span><input name="role" value="${esc(person?.role||"")}" placeholder="Role or title"></label><label><span>Email</span><input name="email" type="email" value="${esc(person?.email||"")}" placeholder="name@example.com"></label><label><span>Phone</span><input name="phone" value="${esc(person?.phone||"")}" placeholder="+1 555 000 0000"></label></div>`;
         }
-        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${configs[type][0]}</h2><p>${configs[type][1]}</p></div><button class="close" data-close>×</button></div><form id="recordForm" data-type="${type}">${fields}<div class="form-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" type="submit">${configs[type][0]}</button></div></form></section></div>`;
+        const wide=["invoice","expense","journal"].includes(type);
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal ${wide?"wide":""}" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${configs[type][0]}</h2><p>${configs[type][1]}</p></div><button class="close" data-close>×</button></div><form id="recordForm" data-type="${type}">${fields}<div class="form-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" type="submit" ${type==="journal"?"disabled":""}>${configs[type][0]}</button></div></form></section></div>`;
+        updateFormTotals($("#recordForm"));
       }
 
       function openJournalDetail(entryId) {
         const entry=state.journals.find(item=>Number(item.id)===Number(entryId)); if(!entry)return;
-        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${esc(entry.reference||"Journal entry")}</h2><p>${date(entry.entry_date)} · Posted and balanced</p></div><button class="close" data-close>×</button></div><div style="padding:22px 24px"><p style="margin:0;color:var(--muted);font-size:11px">${esc(entry.memo)}</p><div class="entry-lines"><div class="entry-line"><span>Debit · ${esc(account(entry.debit_account_id)?.name||"Unknown")}</span><b>${cash(entry.amount_cents,true)}</b></div><div class="entry-line"><span>Credit · ${esc(account(entry.credit_account_id)?.name||"Unknown")}</span><b>${cash(entry.amount_cents,true)}</b></div></div><div class="balanced-note">✓ Total debits equal total credits.</div><div class="form-actions"><button class="danger-button" data-reverse-journal="${entry.id}">Post reversing entry</button><button class="secondary" data-close>Close</button></div></div></section></div>`;
+        const totals=journalTotals(entry);
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal wide" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${esc(entry.reference||"Journal entry")}</h2><p>${date(entry.entry_date)} · Posted and balanced · Accrual basis</p></div><button class="close" data-close>×</button></div><div style="padding:22px 24px"><p style="margin:0;color:var(--muted);font-size:11px">${esc(entry.memo)}</p><div class="entry-lines">${journalLines(entry).map(line=>`<div class="entry-line"><span>${Number(line.debit_cents)>0?"Debit":"Credit"} · ${esc(account(line.account_id)?.name||"Unknown")}${line.description?` · ${esc(line.description)}`:""}</span><b>${cash(Number(line.debit_cents)||Number(line.credit_cents),true)}</b></div>`).join("")}</div><div class="balanced-note">✓ Total debits ${cash(totals.debit,true)} equal total credits ${cash(totals.credit,true)}.</div><div class="form-actions"><button class="danger-button" data-reverse-journal="${entry.id}">Post reversing entry</button><button class="secondary" data-close>Close</button></div></div></section></div>`;
       }
 
       function openAccountDetail(accountId) {
@@ -801,35 +950,70 @@
         $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${esc(item.code)} · ${esc(item.name)}</h2><p>${titleCase(item.type)} account</p></div><button class="close" data-close>×</button></div><div style="padding:22px 24px"><div class="summary" style="grid-template-columns:1fr 1fr"><article class="card"><span class="card-label">Current balance</span><strong>${cash(accountBalance(item),true)}</strong></article><article class="card"><span class="card-label">Normal balance</span><strong style="text-transform:capitalize">${esc(item.normal_balance||"debit")}</strong></article></div><button class="primary" data-open="journal">Post journal entry</button></div></section></div>`;
       }
 
+      function collectInvoiceLines(form) {
+        return [...form.querySelectorAll("[data-line-row]")].map(row=>{
+          const quantity=Number(row.querySelector('[data-field="quantity"]').value)||0;
+          const unitPriceCents=Math.round((Number(row.querySelector('[data-field="unit-price"]').value)||0)*100);
+          return {id:id(),description:row.querySelector('[data-field="description"]').value.trim(),quantity,unit_price_cents:unitPriceCents,amount_cents:Math.round(quantity*unitPriceCents),income_account_id:Number(row.querySelector('[data-field="income-account"]').value)};
+        });
+      }
+
+      function collectExpenseLines(form) {
+        return [...form.querySelectorAll("[data-line-row]")].map(row=>({id:id(),description:row.querySelector('[data-field="description"]').value.trim(),amount_cents:Math.round((Number(row.querySelector('[data-field="amount"]').value)||0)*100),expense_account_id:Number(row.querySelector('[data-field="expense-account"]').value)}));
+      }
+
+      function collectJournalLines(form) {
+        return [...form.querySelectorAll("[data-line-row]")].map(row=>({id:id(),account_id:Number(row.querySelector('[data-field="account"]').value),description:row.querySelector('[data-field="description"]').value.trim(),debit_cents:Math.round((Number(row.querySelector('[data-field="debit"]').value)||0)*100),credit_cents:Math.round((Number(row.querySelector('[data-field="credit"]').value)||0)*100)})).filter(line=>line.debit_cents>0||line.credit_cents>0);
+      }
+
       async function addRecord(form) {
         const data=Object.fromEntries(new FormData(form).entries());
         const type=form.dataset.type;
         const cents=Math.round(Number(data.amount||0)*100);
         if(type==="invoice"){
+          const lines=collectInvoiceLines(form);
+          if(!lines.length||lines.some(line=>!line.description||line.quantity<=0||line.unit_price_cents<=0||!line.income_account_id))return notify("Complete every invoice line with a description, quantity, rate, and income account.");
+          const invoiceTotal=total(lines);
           const nextNumber=Math.max(1000,...state.invoices.map(item=>Number(String(item.number).replace(/\D/g,""))||0))+1;
           const receivableId=Number(data.receivable_account_id);
-          const record={id:id(),number:"INV-"+String(nextNumber),customer:data.customer.trim(),amount_cents:cents,issue_date:data.issue_date,due_date:data.due_date,status:data.status,paid_date:data.status==="paid"?data.issue_date:null,receivable_account_id:receivableId,account_id:receivableId,income_account_id:Number(data.income_account_id)};
+          const record={id:id(),number:"INV-"+String(nextNumber),customer:data.customer.trim(),amount_cents:invoiceTotal,lines,issue_date:data.issue_date,due_date:data.due_date,status:data.status,paid_date:data.status==="paid"?data.issue_date:null,receivable_account_id:receivableId,account_id:receivableId,income_account_id:lines[0].income_account_id,basis:"accrual",created_at:new Date().toISOString()};
           state.invoices.push(record);
           syncInvoicePostings(record);
         }
         if(type==="expense"){
+          const lines=collectExpenseLines(form);
+          if(!lines.length||lines.some(line=>!line.description||line.amount_cents<=0||!line.expense_account_id))return notify("Complete every expense line with a description, amount, and expense account.");
+          const expenseTotal=total(lines);
           const payee=data.payee.trim();
           const payeeContact=contactByName(payee);
-          const expenseAccountId=Number(data.expense_account_id);
-          const record={id:id(),payee,vendor:payee,payee_contact_id:payeeContact?.id||null,payee_type:payeeContact?.type||"vendor",description:data.description.trim(),amount_cents:cents,expense_date:data.expense_date,expense_account_id:expenseAccountId,category_id:expenseAccountId,payment_id:Number(data.payment_id)};
+          const expenseAccountId=lines[0].expense_account_id;
+          const record={id:id(),payee,vendor:payee,payee_contact_id:payeeContact?.id||null,payee_type:payeeContact?.type||"vendor",description:lines.map(line=>line.description).join("; "),amount_cents:expenseTotal,lines,expense_date:data.expense_date,expense_account_id:expenseAccountId,category_id:expenseAccountId,payment_id:Number(data.payment_id),basis:"accrual",created_at:new Date().toISOString()};
           state.expenses.push(record);
-          state.journals.push({id:id(),entry_date:record.expense_date,reference:`EXP-${record.id}`,memo:`${record.payee} · ${record.description}`,amount_cents:cents,debit_account_id:record.expense_account_id,credit_account_id:record.payment_id,source:"expense",source_id:record.id,posting_type:"expense"});
-          state.transactions.push({id:id(),direction:"out",description:`${record.payee} · ${record.description}`,amount_cents:cents,transaction_date:record.expense_date,account_id:record.payment_id,source:"expense",source_id:record.id});
+          const postingLines=[...lines.map(line=>({id:id(),account_id:line.expense_account_id,description:line.description,debit_cents:line.amount_cents,credit_cents:0})),{id:id(),account_id:record.payment_id,description:`Payment to ${record.payee}`,debit_cents:0,credit_cents:expenseTotal}];
+          state.journals.push({id:id(),entry_date:record.expense_date,reference:`EXP-${record.id}`,memo:`Expense paid to ${record.payee}`,amount_cents:expenseTotal,lines:postingLines,debit_account_id:postingLines[0].account_id,credit_account_id:record.payment_id,source:"expense",source_id:record.id,posting_type:"expense",basis:"accrual",created_at:new Date().toISOString()});
+          state.transactions.push({id:id(),direction:"out",description:`${record.payee} · ${record.description}`,amount_cents:expenseTotal,transaction_date:record.expense_date,account_id:record.payment_id,source:"expense",source_id:record.id});
         }
-        if(type==="transaction") state.transactions.push({id:id(),direction:data.direction,description:data.description.trim(),amount_cents:cents,transaction_date:data.transaction_date,account_id:Number(data.account_id),source:"manual"});
+        if(type==="transaction") {
+          if(cents<=0)return notify("Enter an amount greater than zero.");
+          const cashAccountId=Number(data.account_id),offsetAccountId=Number(data.offset_account_id);
+          if(cashAccountId===offsetAccountId)return notify("Cash and offset accounts must be different.");
+          const transaction={id:id(),direction:data.direction,description:data.description.trim(),amount_cents:cents,transaction_date:data.transaction_date,account_id:cashAccountId,offset_account_id:offsetAccountId,source:"manual",basis:"accrual",created_at:new Date().toISOString()};
+          state.transactions.push(transaction);
+          const lines=data.direction==="in"
+            ?[{id:id(),account_id:cashAccountId,description:transaction.description,debit_cents:cents,credit_cents:0},{id:id(),account_id:offsetAccountId,description:transaction.description,debit_cents:0,credit_cents:cents}]
+            :[{id:id(),account_id:offsetAccountId,description:transaction.description,debit_cents:cents,credit_cents:0},{id:id(),account_id:cashAccountId,description:transaction.description,debit_cents:0,credit_cents:cents}];
+          state.journals.push({id:id(),entry_date:transaction.transaction_date,reference:`CASH-${transaction.id}`,memo:transaction.description,amount_cents:cents,lines,debit_account_id:lines[0].account_id,credit_account_id:lines[1].account_id,source:"transaction",source_id:transaction.id,posting_type:"cash",basis:"accrual",created_at:new Date().toISOString()});
+        }
         if(type==="journal"){
-          const debitId=Number(data.debit_account_id),creditId=Number(data.credit_account_id);
-          if(debitId===creditId)return notify("Debit and credit accounts must be different.");
-          const entry={id:id(),entry_date:data.entry_date,reference:data.reference.trim(),memo:data.memo.trim(),amount_cents:cents,debit_account_id:debitId,credit_account_id:creditId};
+          const lines=collectJournalLines(form);
+          const debitTotal=lines.reduce((sum,line)=>sum+line.debit_cents,0),creditTotal=lines.reduce((sum,line)=>sum+line.credit_cents,0);
+          if(lines.length<2)return notify("A journal entry needs at least two completed lines.");
+          if(lines.some(line=>line.debit_cents>0&&line.credit_cents>0))return notify("Each journal line can contain a debit or a credit, not both.");
+          if(debitTotal<=0||debitTotal!==creditTotal)return notify("Journal entry not saved: total debits must exactly equal total credits.");
+          const firstDebit=lines.find(line=>line.debit_cents>0),firstCredit=lines.find(line=>line.credit_cents>0);
+          const entry={id:id(),entry_date:data.entry_date,reference:data.reference.trim(),memo:data.memo.trim(),amount_cents:debitTotal,lines,debit_account_id:firstDebit.account_id,credit_account_id:firstCredit.account_id,basis:"accrual",posting_type:"manual",created_at:new Date().toISOString()};
           state.journals.push(entry);
-          const debitAccount=account(debitId),creditAccount=account(creditId);
-          if(creditAccount?.type==="asset"&&debitAccount?.type!=="asset")state.transactions.push({id:id(),direction:"out",description:`Journal · ${entry.memo}`,amount_cents:cents,transaction_date:entry.entry_date,account_id:creditId,source:"journal",source_id:entry.id});
-          else if(debitAccount?.type==="asset"&&creditAccount?.type!=="asset")state.transactions.push({id:id(),direction:"in",description:`Journal · ${entry.memo}`,amount_cents:cents,transaction_date:entry.entry_date,account_id:debitId,source:"journal",source_id:entry.id});
+          syncJournalCashMovements(entry);
         }
         if(type==="account"){
           if(state.accounts.some(a=>a.code===data.code.trim())) return notify("That account code already exists.");
@@ -872,17 +1056,44 @@
       });
       $("#newBtn").addEventListener("click",()=>openForm(meta[view].form));
       $("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+      $("#modalRoot").addEventListener("input",e=>{
+        const form=e.target.closest("#recordForm");if(!form)return;
+        if(form.dataset.type==="journal"&&(e.target.dataset.field==="debit"||e.target.dataset.field==="credit")&&Number(e.target.value)>0) {
+          const other=e.target.dataset.field==="debit"?"credit":"debit";
+          e.target.closest("[data-line-row]").querySelector(`[data-field="${other}"]`).value="";
+        }
+        updateFormTotals(form);
+      });
+      $("#modalRoot").addEventListener("change",e=>{
+        const form=e.target.closest("#recordForm");if(!form)return;
+        if(form.dataset.type==="transaction"&&e.target.name==="direction") {
+          const preferred=e.target.value==="out"?state.accounts.find(item=>item.type==="expense")?.id:state.accounts.find(item=>item.type==="income")?.id;
+          form.querySelector('[name="offset_account_id"]').innerHTML=allAccountOptions(preferred);
+        }
+      });
       $("#modalRoot").addEventListener("click",async e=>{
         if(e.target.matches("[data-close]")||e.target.classList.contains("modal-backdrop")){$("#modalRoot").innerHTML="";return}
         const open=e.target.closest("[data-open]");if(open){openForm(open.dataset.open,{template:open.dataset.template});return}
+        const addLine=e.target.closest("[data-add-line]");
+        if(addLine) {
+          const form=e.target.closest("#recordForm"),list=form.querySelector("[data-line-list]");
+          list.insertAdjacentHTML("beforeend",addLine.dataset.addLine==="invoice"?invoiceLineRow():addLine.dataset.addLine==="expense"?expenseLineRow():journalLineRow());
+          updateFormTotals(form);return;
+        }
+        const removeLine=e.target.closest("[data-remove-line]");
+        if(removeLine) {
+          const form=e.target.closest("#recordForm"),rows=form.querySelectorAll("[data-line-row]"),minimum=form.dataset.type==="journal"?2:1;
+          if(rows.length<=minimum){notify(`Keep at least ${minimum} line${minimum===1?"":"s"}.`);return}
+          removeLine.closest("[data-line-row]").remove();updateFormTotals(form);return;
+        }
         const reverse=e.target.closest("[data-reverse-journal]");
         if(reverse&&confirm("Post a reversing journal entry with the debit and credit swapped?")){
           const original=state.journals.find(item=>Number(item.id)===Number(reverse.dataset.reverseJournal));if(!original)return;
-          const entry={id:id(),entry_date:today(),reference:`REV-${original.reference||original.id}`,memo:`Reversal: ${original.memo}`,amount_cents:original.amount_cents,debit_account_id:original.credit_account_id,credit_account_id:original.debit_account_id,reverses_id:original.id};
+          const lines=journalLines(original).map(line=>({id:id(),account_id:line.account_id,description:`Reversal · ${line.description||original.memo}`,debit_cents:Number(line.credit_cents)||0,credit_cents:Number(line.debit_cents)||0}));
+          const firstDebit=lines.find(line=>line.debit_cents>0),firstCredit=lines.find(line=>line.credit_cents>0);
+          const entry={id:id(),entry_date:today(),reference:`REV-${original.reference||original.id}`,memo:`Reversal: ${original.memo}`,amount_cents:journalTotals(original).debit,lines,debit_account_id:firstDebit?.account_id,credit_account_id:firstCredit?.account_id,reverses_id:original.id,basis:"accrual",posting_type:"reversal",created_at:new Date().toISOString()};
           state.journals.push(entry);
-          const debitAccount=account(entry.debit_account_id),creditAccount=account(entry.credit_account_id);
-          if(creditAccount?.type==="asset"&&debitAccount?.type!=="asset")state.transactions.push({id:id(),direction:"out",description:`Journal reversal · ${original.memo}`,amount_cents:entry.amount_cents,transaction_date:entry.entry_date,account_id:entry.credit_account_id,source:"journal",source_id:entry.id});
-          else if(debitAccount?.type==="asset"&&creditAccount?.type!=="asset")state.transactions.push({id:id(),direction:"in",description:`Journal reversal · ${original.memo}`,amount_cents:entry.amount_cents,transaction_date:entry.entry_date,account_id:entry.debit_account_id,source:"journal",source_id:entry.id});
+          syncJournalCashMovements(entry);
           await save();$("#modalRoot").innerHTML="";render();notify("Reversing journal entry posted.");
         }
       });
