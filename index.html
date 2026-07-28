@@ -130,6 +130,28 @@
     .account-row { min-height:53px; display:grid; grid-template-columns:53px 1fr auto; align-items:center; gap:10px; padding:0 18px; border-bottom:1px solid var(--line); font-size:10px }
     .account-row:last-child { border:0 }
     .code { color:#89928d; font:9px monospace }
+    .report-tabs { display:flex; gap:7px; margin-bottom:15px; padding:5px; border:1px solid var(--line); border-radius:12px; background:#e9ede7 }
+    .report-tabs button { min-height:39px; flex:1; border:0; border-radius:8px; color:var(--muted); background:transparent; font-size:10px; font-weight:800; cursor:pointer }
+    .report-tabs button.active { color:#fff; background:var(--green); box-shadow:0 4px 12px rgba(18,63,50,.18) }
+    .report-sheet { max-width:920px; margin:0 auto; padding:0; overflow:hidden }
+    .report-title { padding:24px 26px 19px; border-bottom:1px solid var(--line); text-align:center }
+    .report-title h3 { margin:0 0 5px; font:500 24px Georgia,serif }
+    .report-title p { margin:0; color:var(--muted); font-size:9px }
+    .report-section { padding:20px 26px 4px }
+    .report-section h4 { margin:0 0 7px; color:var(--green); font-size:9px; letter-spacing:1px; text-transform:uppercase }
+    .report-row { width:100%; min-height:42px; display:grid; grid-template-columns:62px 1fr auto; align-items:center; gap:10px; padding:0 4px; border:0; border-bottom:1px solid #e8ebe5; color:var(--ink); background:transparent; font:10px Arial,sans-serif; text-align:left }
+    button.report-row { cursor:pointer }
+    button.report-row:hover { padding-inline:9px; background:#f3f6f1 }
+    .report-row .report-amount { font-weight:750; font-variant-numeric:tabular-nums }
+    .report-total { min-height:49px; margin-top:3px; border-top:1px solid #cfd6cc; border-bottom:0; font-weight:800 }
+    .report-total .report-amount { font:500 16px Georgia,serif }
+    .report-result { display:flex; align-items:center; justify-content:space-between; gap:20px; margin:20px 26px 26px; padding:18px 20px; border-radius:12px; color:#fff; background:var(--green) }
+    .report-result span { font-size:10px; font-weight:750 }
+    .report-result b { font:500 23px Georgia,serif }
+    .report-result.loss { background:#9d4d3d }
+    .report-check { margin:0 26px 26px; padding:11px 13px; border-radius:9px; color:#24674f; background:#e1f0e8; font-size:9px; font-weight:750; text-align:center }
+    .report-check.warning { color:#8d5b23; background:#f8edc7 }
+    .report-note { padding:0 26px 22px; color:var(--muted); font-size:8px; line-height:1.6; text-align:center }
     .empty { min-height:230px; display:grid; place-items:center; color:#8b9490; font-size:11px }
     .clickable { cursor:pointer; transition:transform .16s ease,box-shadow .16s ease }
     .clickable:hover { transform:translateY(-2px); box-shadow:0 16px 38px rgba(18,63,50,.12) }
@@ -245,6 +267,7 @@
         <button class="nav-btn" data-view="transactions"><span class="nav-icon">↕</span>Money in &amp; out</button>
         <button class="nav-btn" data-view="journals"><span class="nav-icon">⇄</span>Journal entries</button>
         <button class="nav-btn" data-view="accounts"><span class="nav-icon">≡</span>Chart of accounts</button>
+        <button class="nav-btn" data-view="reports"><span class="nav-icon">▥</span>Reports</button>
         <button class="nav-btn" data-view="contacts"><span class="nav-icon">◎</span>People &amp; companies</button>
       </nav>
       <div class="sidebar-foot">
@@ -367,6 +390,7 @@
       let view = "dashboard";
       let query = "";
       let contactFilter = "all";
+      let reportView = "profit-loss";
       async function save() {
         if (!cloud || !currentUser) throw new Error("You are not signed in.");
         setSync("syncing","Saving…");
@@ -667,6 +691,48 @@
         <section class="account-grid">${groups.map(group=>{const list=items.filter(a=>a.type===group);if(!list.length)return"";return`<article class="panel account-panel"><div class="account-head"><span class="account-letter">${group[0].toUpperCase()}</span><div><h3>${group}</h3><small>${list.length} account${list.length===1?"":"s"}</small></div><b class="account-total">${cash(list.reduce((sum,item)=>sum+accountBalance(item),0))}</b></div>${list.map(a=>`<div class="account-row clickable" tabindex="0" data-open-account="${a.id}"><span class="code">${esc(a.code)}</span><b>${esc(a.name)}</b><span>${cash(accountBalance(a),true)}</span></div>`).join("")}</article>`}).join("")||'<div class="empty">No accounts match your search.</div>'}</section>`;
       }
 
+      function reportAccountBalance(item) {
+        let balance=Number(item.balance_cents)||0;
+        (state.journals||[]).filter(entry=>entry.entry_date<=today()).forEach(entry=>{
+          if(Number(entry.debit_account_id)===Number(item.id)) balance+=(item.normal_balance==="credit"?-1:1)*Number(entry.amount_cents||0);
+          if(Number(entry.credit_account_id)===Number(item.id)) balance+=(item.normal_balance==="credit"?1:-1)*Number(entry.amount_cents||0);
+        });
+        const expectedNormal=({asset:"debit",expense:"debit",liability:"credit",equity:"credit",income:"credit"})[item.type];
+        return balance*(item.normal_balance===expectedNormal?1:-1);
+      }
+
+      function reportRows(items) {
+        return items.map(item=>`<button class="report-row" data-open-account="${item.id}"><span class="code">${esc(item.code)}</span><span>${esc(item.name)}</span><span class="report-amount">${cash(reportAccountBalance(item),true)}</span></button>`).join("");
+      }
+
+      function reports() {
+        const byType=type=>state.accounts.filter(item=>item.type===type).sort((a,b)=>a.code.localeCompare(b.code));
+        const income=byType("income"),expense=byType("expense"),assets=byType("asset"),liabilities=byType("liability"),equity=byType("equity");
+        const sum=items=>items.reduce((amount,item)=>amount+reportAccountBalance(item),0);
+        const revenue=sum(income),expensesTotal=sum(expense),netProfit=revenue-expensesTotal;
+        const assetTotal=sum(assets),liabilityTotal=sum(liabilities),equityBeforeEarnings=sum(equity),equityTotal=equityBeforeEarnings+netProfit;
+        const difference=assetTotal-liabilityTotal-equityTotal;
+        const tabs=`<div class="report-tabs" role="tablist"><button class="${reportView==="profit-loss"?"active":""}" data-report="profit-loss">Profit &amp; Loss</button><button class="${reportView==="balance-sheet"?"active":""}" data-report="balance-sheet">Balance Sheet</button></div>`;
+        if(reportView==="profit-loss") return `<section class="intro"><div><span class="eyebrow">Financial reports</span><h2>Profit &amp; Loss</h2><p>See the income earned, expenses incurred, and your resulting profit.</p></div><div class="intro-stat"><span>Net profit</span><b>${cash(netProfit)}</b></div></section>${tabs}
+          <article class="panel report-sheet">
+            <div class="report-title"><h3>Profit &amp; Loss</h3><p>All posted activity through ${date(today())}</p></div>
+            <section class="report-section"><h4>Income</h4>${reportRows(income)}<div class="report-row report-total"><span></span><span>Total income</span><span class="report-amount">${cash(revenue,true)}</span></div></section>
+            <section class="report-section"><h4>Expenses</h4>${reportRows(expense)}<div class="report-row report-total"><span></span><span>Total expenses</span><span class="report-amount">${cash(expensesTotal,true)}</span></div></section>
+            <div class="report-result ${netProfit<0?"loss":""}"><span>${netProfit<0?"Net loss":"Net profit"}</span><b>${cash(netProfit,true)}</b></div>
+            <div class="report-note">Calculated from posted journal entries and account opening balances.</div>
+          </article>`;
+        return `<section class="intro" style="background:#244b51"><div><span class="eyebrow">Financial reports</span><h2>Balance Sheet</h2><p>Review what the business owns, owes, and the owner’s equity.</p></div><div class="intro-stat"><span>Total assets</span><b>${cash(assetTotal)}</b></div></section>${tabs}
+          <article class="panel report-sheet">
+            <div class="report-title"><h3>Balance Sheet</h3><p>As of ${date(today())}</p></div>
+            <section class="report-section"><h4>Assets</h4>${reportRows(assets)}<div class="report-row report-total"><span></span><span>Total assets</span><span class="report-amount">${cash(assetTotal,true)}</span></div></section>
+            <section class="report-section"><h4>Liabilities</h4>${reportRows(liabilities)}<div class="report-row report-total"><span></span><span>Total liabilities</span><span class="report-amount">${cash(liabilityTotal,true)}</span></div></section>
+            <section class="report-section"><h4>Equity</h4>${reportRows(equity)}<div class="report-row"><span class="code">CURRENT</span><span>Current earnings</span><span class="report-amount">${cash(netProfit,true)}</span></div><div class="report-row report-total"><span></span><span>Total equity</span><span class="report-amount">${cash(equityTotal,true)}</span></div></section>
+            <div class="report-result"><span>Total liabilities &amp; equity</span><b>${cash(liabilityTotal+equityTotal,true)}</b></div>
+            <div class="report-check ${Math.abs(difference)>1?"warning":""}">${Math.abs(difference)<=1?"✓ Balance sheet is balanced":`Balance difference: ${cash(difference,true)}`}</div>
+            <div class="report-note">Current earnings come from the Profit &amp; Loss report. Reports use posted journal entries and account opening balances.</div>
+          </article>`;
+      }
+
       const meta={
         dashboard:{title:"Good morning",sub:"Your business at a glance",button:"＋ New invoice",form:"invoice"},
         invoices:{title:"Invoices",sub:"VineBooks",button:"＋ New invoice",form:"invoice"},
@@ -674,6 +740,7 @@
         transactions:{title:"Money in & out",sub:"VineBooks",button:"＋ Record money",form:"transaction"},
         journals:{title:"Journal entries",sub:"VineBooks",button:"＋ New journal entry",form:"journal"},
         accounts:{title:"Chart of accounts",sub:"VineBooks",button:"＋ New account",form:"account"},
+        reports:{title:"Reports",sub:"VineBooks",button:"＋ New journal entry",form:"journal"},
         contacts:{title:"People & companies",sub:"VineBooks",button:"＋ New contact",form:"contact"}
       };
 
@@ -681,8 +748,8 @@
         $("#pageTitle").textContent=meta[view].title;
         $("#subheading").textContent=meta[view].sub;
         $("#newBtn").textContent=meta[view].button;
-        $("#searchBox").hidden=view==="dashboard";
-        $("#content").innerHTML=({dashboard,invoices,expenses,transactions,journals,accounts,contacts})[view]();
+        $("#searchBox").hidden=view==="dashboard"||view==="reports";
+        $("#content").innerHTML=({dashboard,invoices,expenses,transactions,journals,accounts,reports,contacts})[view]();
         document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
       }
 
@@ -787,6 +854,7 @@
         const open=e.target.closest("[data-open]");if(open)openForm(open.dataset.open,{template:open.dataset.template,direction:open.dataset.direction});
         const go=e.target.closest("[data-goto]");if(go){view=go.dataset.goto;query="";$("#search").value="";render()}
         const filter=e.target.closest("[data-contact-filter]");if(filter){contactFilter=filter.dataset.contactFilter;render()}
+        const report=e.target.closest("[data-report]");if(report){reportView=report.dataset.report;render()}
         const edit=e.target.closest("[data-edit-contact]");if(edit)openForm("contact",{contactId:edit.dataset.editContact});
         const journal=e.target.closest("[data-view-journal]");if(journal)openJournalDetail(journal.dataset.viewJournal);
         const accountRow=e.target.closest("[data-open-account]");if(accountRow)openAccountDetail(accountRow.dataset.openAccount);
