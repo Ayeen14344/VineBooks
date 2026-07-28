@@ -292,7 +292,7 @@
       const titleCase = value => value.charAt(0).toUpperCase()+value.slice(1);
 
       const seed = () => ({
-        schema_version:2,
+        schema_version:3,
         accounts:[
           {id:1,code:"1000",name:"Business Checking",type:"asset",normal_balance:"debit",balance_cents:0},
           {id:2,code:"1100",name:"Accounts Receivable",type:"asset",normal_balance:"debit",balance_cents:0},
@@ -339,7 +339,25 @@
             input.accounts.push(defaultAccount);
           }
         });
-        input.schema_version=2;
+        const defaultIncome=input.accounts.find(item=>item.type==="income")?.id;
+        const defaultReceivable=input.accounts.find(item=>item.code==="1100")?.id || input.accounts.find(item=>item.type==="asset")?.id;
+        input.invoices.forEach(item=>{
+          item.receivable_account_id=Number(item.receivable_account_id || item.account_id || defaultReceivable);
+          item.account_id=item.receivable_account_id;
+          item.income_account_id=Number(item.income_account_id || defaultIncome);
+        });
+        input.expenses.forEach(item=>{
+          item.payee=item.payee || item.vendor || "";
+          item.vendor=item.payee;
+          item.expense_account_id=Number(item.expense_account_id || item.category_id);
+          item.category_id=item.expense_account_id;
+          if(!item.payee_type) {
+            const match=input.contacts.find(person=>person.name.trim().toLowerCase()===item.payee.trim().toLowerCase());
+            item.payee_type=match?.type || "vendor";
+            item.payee_contact_id=match?.id || null;
+          }
+        });
+        input.schema_version=3;
         return input;
       }
 
@@ -364,6 +382,24 @@
         setSync("","Synced");
       }
       const account = id => state.accounts.find(a => Number(a.id) === Number(id));
+      const contactByName = name => state.contacts.find(item=>(item.type==="vendor"||item.type==="employee")&&item.name.trim().toLowerCase()===String(name||"").trim().toLowerCase());
+      const removeSourceRecords = (source,sourceId) => {
+        state.journals=state.journals.filter(item=>!(item.source===source&&Number(item.source_id)===Number(sourceId)));
+        state.transactions=state.transactions.filter(item=>!(item.source===source&&Number(item.source_id)===Number(sourceId)));
+      };
+      const syncInvoicePostings = invoice => {
+        removeSourceRecords("invoice",invoice.id);
+        if(invoice.status==="draft")return;
+        const receivableId=Number(invoice.receivable_account_id||invoice.account_id);
+        const incomeId=Number(invoice.income_account_id);
+        state.journals.push({id:id(),entry_date:invoice.issue_date,reference:invoice.number,memo:`Invoice to ${invoice.customer}`,amount_cents:invoice.amount_cents,debit_account_id:receivableId,credit_account_id:incomeId,source:"invoice",source_id:invoice.id,posting_type:"sale"});
+        if(invoice.status==="paid") {
+          const checkingId=Number(state.accounts.find(item=>item.code==="1000")?.id || state.accounts.find(item=>item.type==="asset")?.id);
+          const paidDate=invoice.paid_date||invoice.issue_date;
+          state.journals.push({id:id(),entry_date:paidDate,reference:`PAY-${invoice.number}`,memo:`Payment from ${invoice.customer}`,amount_cents:invoice.amount_cents,debit_account_id:checkingId,credit_account_id:receivableId,source:"invoice",source_id:invoice.id,posting_type:"payment"});
+          state.transactions.push({id:id(),direction:"in",description:`Payment from ${invoice.customer} · ${invoice.number}`,amount_cents:invoice.amount_cents,transaction_date:paidDate,account_id:checkingId,source:"invoice",source_id:invoice.id});
+        }
+      };
       const accountBalance = item => {
         let balance=Number(item.balance_cents)||0;
         (state.journals||[]).forEach(entry=>{
@@ -568,8 +604,8 @@
           <article class="card"><span class="card-label">Paid</span><strong>${cash(total(state.invoices.filter(i=>i.status==="paid")))}</strong></article>
         </section>
         <section class="panel"><div class="panel-head"><div><p class="kicker">Sales</p><h3>All invoices</h3></div><small>${items.length} records</small></div>
-        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Issued</th><th>Due</th><th>Status</th><th class="right">Amount</th></tr></thead><tbody>
-        ${items.map(i=>`<tr><td><b>${esc(i.number)}</b></td><td>${esc(i.customer)}</td><td>${date(i.issue_date)}</td><td>${date(i.due_date)}</td><td><select class="status ${i.status}" data-invoice-status="${i.id}"><option ${i.status==="draft"?"selected":""}>draft</option><option ${i.status==="sent"?"selected":""}>sent</option><option ${i.status==="paid"?"selected":""}>paid</option><option ${i.status==="overdue"?"selected":""}>overdue</option></select></td><td class="right"><b>${cash(i.amount_cents,true)}</b></td></tr>`).join("")}
+        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Income account</th><th>Issued</th><th>Due</th><th>Status</th><th class="right">Amount</th></tr></thead><tbody>
+        ${items.map(i=>`<tr><td><b>${esc(i.number)}</b></td><td>${esc(i.customer)}</td><td><span class="tag">${esc(account(i.income_account_id)?.name||"Uncategorized")}</span></td><td>${date(i.issue_date)}</td><td>${date(i.due_date)}</td><td><select class="status ${i.status}" data-invoice-status="${i.id}"><option ${i.status==="draft"?"selected":""}>draft</option><option ${i.status==="sent"?"selected":""}>sent</option><option ${i.status==="paid"?"selected":""}>paid</option><option ${i.status==="overdue"?"selected":""}>overdue</option></select></td><td class="right"><b>${cash(i.amount_cents,true)}</b></td></tr>`).join("")}
         </tbody></table></div>`:'<div class="empty">No invoices match your search.</div>'}</section>`;
       }
 
@@ -577,8 +613,8 @@
         const items=filtered(state.expenses.slice().sort((a,b)=>b.expense_date.localeCompare(a.expense_date)));
         return `<section class="intro"><div><span class="eyebrow">Purchases</span><h2>Know exactly where the money goes.</h2><p>Each expense is also recorded automatically in the money-out ledger.</p></div><div class="intro-stat"><span>Total expenses</span><b>${cash(total(state.expenses))}</b></div></section>
         <section class="panel"><div class="panel-head"><div><p class="kicker">Spending</p><h3>Expense records</h3></div><small>${items.length} records</small></div>
-        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Description</th><th>Category</th><th>Date</th><th>Paid from</th><th class="right">Amount</th></tr></thead><tbody>
-        ${items.map(e=>`<tr><td><b>${esc(e.vendor)}</b></td><td>${esc(e.description)}</td><td><span class="tag">${esc(account(e.category_id)?.name||"Uncategorized")}</span></td><td>${date(e.expense_date)}</td><td>${esc(account(e.payment_id)?.name||"—")}</td><td class="right amount out"><b>−${cash(e.amount_cents,true)}</b></td></tr>`).join("")}
+        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Paid to</th><th>Type</th><th>Description</th><th>Expense account</th><th>Date</th><th>Paid from</th><th class="right">Amount</th></tr></thead><tbody>
+        ${items.map(e=>`<tr><td><b>${esc(e.payee||e.vendor)}</b></td><td><span class="type-pill">${esc(e.payee_type||"vendor")}</span></td><td>${esc(e.description)}</td><td><span class="tag">${esc(account(e.expense_account_id||e.category_id)?.name||"Uncategorized")}</span></td><td>${date(e.expense_date)}</td><td>${esc(account(e.payment_id)?.name||"—")}</td><td class="right amount out"><b>−${cash(e.amount_cents,true)}</b></td></tr>`).join("")}
         </tbody></table></div>`:'<div class="empty">No expenses match your search.</div>'}</section>`;
       }
 
@@ -669,9 +705,9 @@
         };
         let fields="";
         const customerList=state.contacts.filter(item=>item.type==="customer").map(item=>`<option value="${esc(item.name)}"></option>`).join("");
-        const vendorList=state.contacts.filter(item=>item.type==="vendor").map(item=>`<option value="${esc(item.name)}"></option>`).join("");
-        if(type==="invoice") fields=`<label><span>Customer</span><input name="customer" list="customerList" placeholder="Choose or type a customer" required autofocus><datalist id="customerList">${customerList}</datalist></label><div class="form-grid"><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label><label><span>Status</span><select name="status"><option>sent</option><option>draft</option><option>paid</option><option>overdue</option></select></label><label><span>Issue date</span><input name="issue_date" type="date" value="${today()}" required></label><label><span>Due date</span><input name="due_date" type="date" value="${addDays(30)}" required></label></div><label><span>Receivable account</span><select name="account_id">${accountOptions(["asset"])}</select></label>`;
-        if(type==="expense") fields=`<div class="form-grid"><label><span>Vendor</span><input name="vendor" list="vendorList" placeholder="Choose or type a vendor" required autofocus><datalist id="vendorList">${vendorList}</datalist></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this for?" required></label><div class="form-grid"><label><span>Date</span><input name="expense_date" type="date" value="${today()}" required></label><label><span>Category</span><select name="category_id">${accountOptions(["expense"])}</select></label></div><label><span>Paid from</span><select name="payment_id">${accountOptions(["asset"])}</select></label>`;
+        const payeeList=state.contacts.filter(item=>item.type==="vendor"||item.type==="employee").map(item=>`<option value="${esc(item.name)}" label="${titleCase(item.type)}"></option>`).join("");
+        if(type==="invoice") fields=`<label><span>Customer</span><input name="customer" list="customerList" placeholder="Choose or type a customer" required autofocus><datalist id="customerList">${customerList}</datalist></label><div class="form-grid"><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label><label><span>Status</span><select name="status"><option>sent</option><option>draft</option><option>paid</option><option>overdue</option></select></label><label><span>Issue date</span><input name="issue_date" type="date" value="${today()}" required></label><label><span>Due date</span><input name="due_date" type="date" value="${addDays(30)}" required></label></div><div class="form-grid"><label><span>Income account</span><select name="income_account_id" required>${accountOptions(["income"])}</select></label><label><span>Receivable account</span><select name="receivable_account_id" required>${accountOptions(["asset"])}</select></label></div>`;
+        if(type==="expense") fields=`<div class="form-grid"><label><span>Paid to (vendor or employee)</span><input name="payee" list="payeeList" placeholder="Choose or type a payee" required autofocus><datalist id="payeeList">${payeeList}</datalist></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this for?" required></label><div class="form-grid"><label><span>Date</span><input name="expense_date" type="date" value="${today()}" required></label><label><span>Expense account</span><select name="expense_account_id" required>${accountOptions(["expense"])}</select></label></div><label><span>Paid from</span><select name="payment_id" required>${accountOptions(["asset"])}</select></label>`;
         if(type==="transaction") fields=`<div class="form-grid"><label><span>Direction</span><select name="direction"><option value="in" ${options.direction==="out"?"":"selected"}>Money in</option><option value="out" ${options.direction==="out"?"selected":""}>Money out</option></select></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this payment for?" required autofocus></label><div class="form-grid"><label><span>Date</span><input name="transaction_date" type="date" value="${today()}" required></label><label><span>Account</span><select name="account_id">${accountOptions(["asset"])}</select></label></div>`;
         if(type==="journal") {
           const draw=state.accounts.find(item=>item.code==="3100")?.id;
@@ -704,14 +740,19 @@
         const cents=Math.round(Number(data.amount||0)*100);
         if(type==="invoice"){
           const nextNumber=Math.max(1000,...state.invoices.map(item=>Number(String(item.number).replace(/\D/g,""))||0))+1;
-          const record={id:id(),number:"INV-"+String(nextNumber),customer:data.customer.trim(),amount_cents:cents,issue_date:data.issue_date,due_date:data.due_date,status:data.status,account_id:Number(data.account_id)};
+          const receivableId=Number(data.receivable_account_id);
+          const record={id:id(),number:"INV-"+String(nextNumber),customer:data.customer.trim(),amount_cents:cents,issue_date:data.issue_date,due_date:data.due_date,status:data.status,paid_date:data.status==="paid"?data.issue_date:null,receivable_account_id:receivableId,account_id:receivableId,income_account_id:Number(data.income_account_id)};
           state.invoices.push(record);
-          if(record.status==="paid") state.transactions.push({id:id(),direction:"in",description:`Payment from ${record.customer} · ${record.number}`,amount_cents:cents,transaction_date:record.issue_date,account_id:1,source:"invoice",source_id:record.id});
+          syncInvoicePostings(record);
         }
         if(type==="expense"){
-          const record={id:id(),vendor:data.vendor.trim(),description:data.description.trim(),amount_cents:cents,expense_date:data.expense_date,category_id:Number(data.category_id),payment_id:Number(data.payment_id)};
+          const payee=data.payee.trim();
+          const payeeContact=contactByName(payee);
+          const expenseAccountId=Number(data.expense_account_id);
+          const record={id:id(),payee,vendor:payee,payee_contact_id:payeeContact?.id||null,payee_type:payeeContact?.type||"vendor",description:data.description.trim(),amount_cents:cents,expense_date:data.expense_date,expense_account_id:expenseAccountId,category_id:expenseAccountId,payment_id:Number(data.payment_id)};
           state.expenses.push(record);
-          state.transactions.push({id:id(),direction:"out",description:`${record.vendor} · ${record.description}`,amount_cents:cents,transaction_date:record.expense_date,account_id:record.payment_id,source:"expense",source_id:record.id});
+          state.journals.push({id:id(),entry_date:record.expense_date,reference:`EXP-${record.id}`,memo:`${record.payee} · ${record.description}`,amount_cents:cents,debit_account_id:record.expense_account_id,credit_account_id:record.payment_id,source:"expense",source_id:record.id,posting_type:"expense"});
+          state.transactions.push({id:id(),direction:"out",description:`${record.payee} · ${record.description}`,amount_cents:cents,transaction_date:record.expense_date,account_id:record.payment_id,source:"expense",source_id:record.id});
         }
         if(type==="transaction") state.transactions.push({id:id(),direction:data.direction,description:data.description.trim(),amount_cents:cents,transaction_date:data.transaction_date,account_id:Number(data.account_id),source:"manual"});
         if(type==="journal"){
@@ -755,7 +796,9 @@
         const select=e.target.closest("[data-invoice-status]"); if(!select)return;
         const invoice=state.invoices.find(i=>Number(i.id)===Number(select.dataset.invoiceStatus)); if(!invoice)return;
         const old=invoice.status; invoice.status=select.value;
-        if(select.value==="paid"&&old!=="paid"&&!state.transactions.some(t=>t.source==="invoice"&&Number(t.source_id)===Number(invoice.id))) state.transactions.push({id:id(),direction:"in",description:`Payment from ${invoice.customer} · ${invoice.number}`,amount_cents:invoice.amount_cents,transaction_date:today(),account_id:1,source:"invoice",source_id:invoice.id});
+        if(select.value==="paid"&&old!=="paid")invoice.paid_date=today();
+        if(select.value!=="paid")invoice.paid_date=null;
+        syncInvoicePostings(invoice);
         try { await save(); render(); notify("Invoice status updated and synced."); }
         catch(error) { notify("Could not save: "+(error.message||"sync failed")); }
       });
