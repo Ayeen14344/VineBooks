@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123f32">
+  <title>VineBooks — Simple accounting</title>
+  <meta name="description" content="Record invoices, expenses, and every dollar in and out.">
+  <style>
+    :root {
+      --ink:#14231d; --muted:#6c7772; --green:#123f32; --green2:#1e5d4a;
+      --lime:#d6f67b; --cream:#f4f1e8; --paper:#fbfaf6; --line:#e2e5dd;
+      --coral:#ed745d; --sky:#dbecef; --shadow:0 12px 34px rgba(18,63,50,.07);
+    }
+    * { box-sizing:border-box }
+    html { background:var(--cream) }
+    body { margin:0; color:var(--ink); background:var(--cream); font:14px/1.45 Arial,Helvetica,sans-serif; -webkit-font-smoothing:antialiased }
+    button,input,select { font:inherit }
+    button { color:inherit }
+    .app { min-height:100vh; display:grid; grid-template-columns:245px minmax(0,1fr) }
+    .sidebar { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; padding:29px 18px 18px; color:#eff6f1; background:radial-gradient(circle at 18% 88%,rgba(214,246,123,.11),transparent 28%),var(--green); z-index:20 }
+    .brand { display:flex; align-items:center; gap:11px; padding:0 10px 34px; font-size:21px; font-weight:750; letter-spacing:-.6px }
+    .brand-mark { width:35px; height:35px; display:grid; place-items:center; border-radius:11px 11px 11px 3px; color:var(--green); background:var(--lime); font:800 22px Georgia,serif }
+    .nav-label { margin:0 12px 10px; color:rgba(255,255,255,.42); font-size:10px; font-weight:750; letter-spacing:1.4px; text-transform:uppercase }
+    .nav-btn { width:100%; min-height:46px; display:flex; align-items:center; gap:11px; margin:2px 0; padding:0 12px; border:0; border-radius:10px; color:rgba(255,255,255,.7); background:transparent; font-size:13px; font-weight:600; text-align:left; cursor:pointer }
+    .nav-btn:hover { color:#fff; background:rgba(255,255,255,.07) }
+    .nav-btn.active { color:#fff; background:rgba(255,255,255,.12); box-shadow:inset 3px 0 var(--lime) }
+    .nav-icon { width:24px; height:24px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.17); border-radius:7px; font-size:14px }
+    .nav-btn.active .nav-icon { color:var(--green); border-color:var(--lime); background:var(--lime) }
+    .sidebar-foot { margin-top:auto }
+    .storage-note { margin:14px 4px; padding:14px; border:1px solid rgba(255,255,255,.1); border-radius:13px; background:rgba(255,255,255,.05) }
+    .storage-note strong { display:block; color:var(--lime); font-size:11px }
+    .storage-note p { margin:6px 0 0; color:rgba(255,255,255,.52); font-size:10px }
+    .backup-btn { width:100%; min-height:41px; border:1px solid rgba(255,255,255,.14); border-radius:9px; color:#fff; background:rgba(255,255,255,.07); font-size:11px; font-weight:700; cursor:pointer }
+    .main { min-width:0 }
+    .topbar { position:sticky; top:0; z-index:15; min-height:91px; display:flex; align-items:center; gap:18px; padding:16px clamp(22px,3.2vw,48px); border-bottom:1px solid rgba(20,35,29,.08); background:rgba(244,241,232,.92); backdrop-filter:blur(14px) }
+    .heading small { display:block; margin-bottom:2px; color:#89928d; font-size:10px; font-weight:700; letter-spacing:.7px; text-transform:uppercase }
+    .heading h1 { margin:0; font:500 clamp(24px,2.1vw,31px) Georgia,serif; letter-spacing:-1px }
+    .top-actions { display:flex; align-items:center; gap:10px; margin-left:auto }
+    .search { width:min(230px,20vw); height:41px; display:flex; align-items:center; gap:8px; padding:0 11px; border:1px solid #dce0d8; border-radius:10px; background:rgba(255,255,255,.7) }
+    .search input { min-width:0; width:100%; border:0; outline:0; background:transparent; font-size:12px }
+    .primary,.secondary { min-height:42px; padding:0 17px; border-radius:10px; font-size:12px; font-weight:750; cursor:pointer }
+    .primary { border:1px solid var(--green); color:#fff; background:var(--green); box-shadow:0 5px 14px rgba(18,63,50,.16) }
+    .primary:hover { background:var(--green2) }
+    .secondary { border:1px solid #d8dcd5; background:#fff }
+    .menu-btn { display:none; width:40px; height:40px; border:1px solid #dce0d8; border-radius:9px; background:#fff; cursor:pointer }
+    .content { max-width:1500px; margin:auto; padding:26px clamp(22px,3.2vw,48px) 60px }
+    .hero { display:flex; align-items:center; justify-content:space-between; gap:25px; margin-bottom:15px; padding:23px 25px; border:1px solid #d6dccf; border-radius:17px; background:radial-gradient(circle at 87% 18%,rgba(214,246,123,.28),transparent 27%),#e7ede1 }
+    .eyebrow { color:var(--green2); font-size:9px; font-weight:800; letter-spacing:1.3px; text-transform:uppercase }
+    .hero h2,.intro h2 { margin:5px 0 4px; font:500 25px Georgia,serif; letter-spacing:-.7px }
+    .hero p,.intro p { margin:0; color:var(--muted); font-size:11px }
+    .quick { display:flex; gap:8px }
+    .quick button { min-height:39px; padding:0 13px; border:1px solid rgba(18,63,50,.12); border-radius:9px; color:var(--green); background:rgba(255,255,255,.7); font-size:10px; font-weight:700; white-space:nowrap; cursor:pointer }
+    .quick button:first-child { color:#fff; background:var(--green) }
+    .cards { display:grid; grid-template-columns:1.15fr repeat(3,1fr); gap:14px; margin-bottom:14px }
+    .card,.panel { border:1px solid var(--line); border-radius:15px; background:var(--paper); box-shadow:var(--shadow) }
+    .card { position:relative; min-height:152px; padding:19px; overflow:hidden }
+    .card.dark { color:#fff; border-color:var(--green); background:var(--green) }
+    .card-label { color:var(--muted); font-size:10px; font-weight:700 }
+    .dark .card-label,.dark .card-sub { color:rgba(255,255,255,.55) }
+    .card strong { display:block; margin-top:18px; font:500 clamp(25px,2.2vw,32px) Georgia,serif; letter-spacing:-1px }
+    .card-sub { margin-top:5px; color:#8b9490; font-size:10px }
+    .trend { position:absolute; top:17px; right:17px; padding:4px 7px; border-radius:99px; color:var(--green); background:var(--lime); font-size:8px; font-weight:800 }
+    .card-icon { width:32px; height:32px; display:grid; place-items:center; margin-bottom:14px; border-radius:9px; color:#207353; background:#dff2e8 }
+    .card.out .card-icon { color:#a8503e; background:#fbe5e0 }
+    .card.due .card-icon { color:#466f78; background:var(--sky) }
+    .chart-grid { display:grid; grid-template-columns:1.7fr 1fr; gap:14px; margin-bottom:14px }
+    .panel { padding:21px 23px }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:17px }
+    .panel-head h3 { margin:3px 0 0; font:500 20px Georgia,serif; letter-spacing:-.4px }
+    .kicker { margin:0; color:#929a96; font-size:9px; font-weight:800; letter-spacing:1.1px; text-transform:uppercase }
+    .bars { height:210px; display:flex; align-items:flex-end; gap:clamp(15px,4vw,48px); padding:18px 18px 25px; border-bottom:1px solid var(--line); background:repeating-linear-gradient(to bottom,transparent 0,transparent 51px,#e8eae5 52px) }
+    .month { flex:1; min-width:34px; height:100%; display:flex; align-items:flex-end; justify-content:center; gap:5px; position:relative }
+    .month i { width:min(18px,35%); min-height:4px; border-radius:5px 5px 1px 1px; background:var(--green) }
+    .month i.out { background:#bad4cb }
+    .month small { position:absolute; bottom:-20px; left:0; right:0; color:#858e89; font-size:9px; text-align:center }
+    .health { display:grid; place-items:center; min-height:210px }
+    .donut { width:132px; height:132px; display:grid; place-items:center; border-radius:50%; background:conic-gradient(var(--green) 0 48%,#bdd8cf 48% 78%,var(--coral) 78%) }
+    .donut:before { content:""; grid-area:1/1; width:88px; height:88px; border-radius:50%; background:var(--paper) }
+    .donut span { position:relative; grid-area:1/1; text-align:center }
+    .donut b { display:block; font:500 28px Georgia,serif }
+    .donut small { color:var(--muted); font-size:9px }
+    .activity { padding-bottom:5px }
+    .row { min-height:61px; display:flex; align-items:center; gap:12px; border-top:1px solid var(--line) }
+    .row-icon { flex:0 0 auto; width:32px; height:32px; display:grid; place-items:center; border-radius:9px; color:#1c7555; background:#dff2e8 }
+    .row-icon.out { color:#a6503e; background:#fbe5e0 }
+    .row-main { min-width:0; flex:1 }
+    .row-main b,.row-main small { display:block }
+    .row-main b { font-size:11px }
+    .row-main small { margin-top:4px; color:#8a938f; font-size:9px }
+    .amount { font-size:11px; font-variant-numeric:tabular-nums }
+    .amount.in { color:#1b7453 }
+    .amount.out { color:#a45140 }
+    .intro { display:flex; align-items:center; justify-content:space-between; gap:30px; margin-bottom:15px; padding:25px 28px; border-radius:16px; color:#fff; background:radial-gradient(circle at 90% 15%,rgba(214,246,123,.18),transparent 27%),var(--green) }
+    .intro .eyebrow { color:var(--lime) }
+    .intro p { color:rgba(255,255,255,.62) }
+    .intro-stat { flex:0 0 auto; min-width:180px; padding:15px 19px; border:1px solid rgba(255,255,255,.13); border-radius:11px; background:rgba(255,255,255,.08) }
+    .intro-stat span { display:block; color:rgba(255,255,255,.55); font-size:9px; font-weight:750; text-transform:uppercase }
+    .intro-stat b { display:block; margin-top:6px; font:500 27px Georgia,serif }
+    .summary { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:15px }
+    .summary .card { min-height:105px }
+    .summary .card strong { margin-top:10px }
+    .table-wrap { overflow-x:auto }
+    table { width:100%; border-collapse:collapse; white-space:nowrap }
+    th { padding:11px 13px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); color:#8c9591; background:#f7f6f1; font-size:8px; letter-spacing:.7px; text-align:left; text-transform:uppercase }
+    td { padding:15px 13px; border-bottom:1px solid var(--line); color:#59645f; font-size:10px }
+    td b { color:var(--ink) }
+    .right { text-align:right }
+    .status { padding:5px 8px; border:0; border-radius:99px; font-size:9px; font-weight:750; text-transform:capitalize; cursor:pointer }
+    .status.paid { color:#1d7656; background:#dff2e8 }
+    .status.sent { color:#3d6b75; background:#e0eff1 }
+    .status.draft { color:#65716c; background:#e9ece9 }
+    .status.overdue { color:#a64f3d; background:#fbe5e0 }
+    .tag { padding:5px 8px; border-radius:6px; color:var(--green2); background:#e8eee9; font-size:8px; font-weight:700 }
+    .ledger-summary { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:15px }
+    .money-card { min-height:105px; display:flex; align-items:center; gap:14px; padding:20px }
+    .money-card .row-icon { width:42px; height:42px; font-size:16px }
+    .money-card span { color:var(--muted); font-size:9px; font-weight:750; text-transform:uppercase }
+    .money-card b { display:block; margin-top:6px; font:500 25px Georgia,serif }
+    .money-card.net { color:#fff; border-color:var(--green); background:var(--green) }
+    .money-card.net span { color:rgba(255,255,255,.58) }
+    .money-card.net .row-icon { color:var(--green); background:var(--lime) }
+    .account-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+    .account-panel { padding:0; overflow:hidden }
+    .account-head { min-height:68px; display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); background:#f7f6f1 }
+    .account-letter { width:34px; height:34px; display:grid; place-items:center; border-radius:9px; color:var(--green); background:#dff2e8; font:700 14px Georgia,serif }
+    .account-head h3 { margin:0; font:500 17px Georgia,serif; text-transform:capitalize }
+    .account-head small { color:var(--muted); font-size:8px }
+    .account-total { margin-left:auto; font:500 16px Georgia,serif }
+    .account-row { min-height:53px; display:grid; grid-template-columns:53px 1fr auto; align-items:center; gap:10px; padding:0 18px; border-bottom:1px solid var(--line); font-size:10px }
+    .account-row:last-child { border:0 }
+    .code { color:#89928d; font:9px monospace }
+    .empty { min-height:230px; display:grid; place-items:center; color:#8b9490; font-size:11px }
+    .modal-backdrop { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:18px; background:rgba(9,30,23,.56); backdrop-filter:blur(5px) }
+    .modal { width:min(560px,100%); max-height:calc(100vh - 36px); overflow:auto; border-radius:18px; background:var(--paper); box-shadow:0 30px 80px rgba(5,25,18,.3) }
+    .modal-head { display:flex; align-items:flex-start; justify-content:space-between; padding:22px 24px 18px; border-bottom:1px solid var(--line) }
+    .modal-head h2 { margin:0; font:500 21px Georgia,serif }
+    .modal-head p { margin:4px 0 0; color:var(--muted); font-size:9px }
+    .close { width:31px; height:31px; border:0; border-radius:8px; background:#e9ece7; font-size:18px; cursor:pointer }
+    form { padding:22px 24px 24px }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:13px }
+    label { display:block; margin-bottom:14px }
+    label span { display:block; margin-bottom:7px; color:#53605a; font-size:9px; font-weight:700 }
+    input,select { width:100%; height:43px; padding:0 12px; border:1px solid #d7dcd4; border-radius:9px; outline:0; color:var(--ink); background:#fff; font-size:11px }
+    input:focus,select:focus { border-color:var(--green2); box-shadow:0 0 0 3px rgba(30,93,74,.1) }
+    .form-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:10px; padding-top:18px; border-top:1px solid var(--line) }
+    .toast { position:fixed; right:24px; bottom:24px; z-index:200; max-width:320px; padding:13px 16px; border-radius:10px; color:#fff; background:var(--green); box-shadow:0 15px 38px rgba(12,45,35,.25); font-size:11px; font-weight:700; transform:translateY(20px); opacity:0; pointer-events:none; transition:.2s }
+    .toast.show { transform:none; opacity:1 }
+    .mobile-shade { display:none }
+    [hidden] { display:none !important }
+    @media (max-width:1080px) {
+      .cards { grid-template-columns:repeat(2,1fr) }
+      .chart-grid { grid-template-columns:1fr }
+      .search { display:none }
+    }
+    @media (max-width:800px) {
+      .app { display:block }
+      .sidebar { position:fixed; left:0; width:245px; transform:translateX(-102%); transition:.18s }
+      .sidebar.open { transform:none }
+      .menu-btn { display:block }
+      .mobile-shade { position:fixed; inset:0; z-index:18; border:0; background:rgba(5,22,16,.35) }
+      .mobile-shade.show { display:block }
+      .topbar { min-height:78px; padding-inline:18px }
+      .content { padding:18px 18px 45px }
+      .hero,.intro { align-items:flex-start; flex-direction:column }
+      .quick { width:100%; overflow:auto }
+      .account-grid { grid-template-columns:1fr }
+    }
+    @media (max-width:570px) {
+      .heading small { display:none }
+      .heading h1 { font-size:22px }
+      .top-actions .primary { width:42px; padding:0; font-size:0 }
+      .top-actions .primary:after { content:"+"; font-size:20px }
+      .cards,.summary,.ledger-summary { grid-template-columns:1fr }
+      .hero h2,.intro h2 { font-size:22px }
+      .form-grid { grid-template-columns:1fr }
+      .panel { padding-inline:17px }
+      .account-panel { padding:0 }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><span class="brand-mark">V</span>VineBooks</div>
+      <p class="nav-label">Workspace</p>
+      <nav id="nav">
+        <button class="nav-btn active" data-view="dashboard"><span class="nav-icon">⌂</span>Overview</button>
+        <button class="nav-btn" data-view="invoices"><span class="nav-icon">▤</span>Invoices</button>
+        <button class="nav-btn" data-view="expenses"><span class="nav-icon">↘</span>Expenses</button>
+        <button class="nav-btn" data-view="transactions"><span class="nav-icon">↕</span>Money in &amp; out</button>
+        <button class="nav-btn" data-view="accounts"><span class="nav-icon">≡</span>Chart of accounts</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="storage-note"><strong>✓ Saved automatically</strong><p>Your records stay in this browser. Download backups regularly.</p></div>
+        <button class="backup-btn" id="backupBtn">↓ Download data backup</button>
+      </div>
+    </aside>
+    <button class="mobile-shade" id="shade" aria-label="Close menu"></button>
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+        <div class="heading"><small id="subheading">Your business at a glance</small><h1 id="pageTitle">Good morning</h1></div>
+        <div class="top-actions">
+          <label class="search" id="searchBox"><span>⌕</span><input id="search" placeholder="Search records" aria-label="Search records"></label>
+          <button class="primary" id="newBtn">＋ New invoice</button>
+        </div>
+      </header>
+      <div class="content" id="content"></div>
+    </main>
+  </div>
+  <div id="modalRoot"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      "use strict";
+      const KEY = "vinebooks-static-v1";
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const money = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", minimumFractionDigits:0, maximumFractionDigits:0 });
+      const moneyFull = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", minimumFractionDigits:2 });
+      const dateFmt = new Intl.DateTimeFormat("en-US", { month:"short", day:"numeric", year:"numeric", timeZone:"UTC" });
+      const today = () => new Date().toISOString().slice(0,10);
+      const addDays = (days) => { const d = new Date(); d.setDate(d.getDate()+days); return d.toISOString().slice(0,10) };
+      const cash = (cents, full=false) => (full ? moneyFull : money).format((Number(cents)||0)/100);
+      const date = value => dateFmt.format(new Date(value+"T00:00:00Z"));
+      const id = () => Date.now() + Math.floor(Math.random()*999);
+      const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[ch]));
+      const titleCase = value => value.charAt(0).toUpperCase()+value.slice(1);
+
+      const seed = () => ({
+        accounts:[
+          {id:1,code:"1000",name:"Business Checking",type:"asset",balance_cents:1968400},
+          {id:2,code:"1100",name:"Accounts Receivable",type:"asset",balance_cents:675000},
+          {id:3,code:"2000",name:"Accounts Payable",type:"liability",balance_cents:284000},
+          {id:4,code:"3000",name:"Owner's Equity",type:"equity",balance_cents:1200000},
+          {id:5,code:"4000",name:"Service Revenue",type:"income",balance_cents:2945000},
+          {id:6,code:"6100",name:"Software & Subscriptions",type:"expense",balance_cents:24600},
+          {id:7,code:"6200",name:"Office & Supplies",type:"expense",balance_cents:18300},
+          {id:8,code:"6300",name:"Travel & Meals",type:"expense",balance_cents:62400}
+        ],
+        invoices:[
+          {id:11,number:"INV-1048",customer:"Greenway Studio",amount_cents:485000,issue_date:"2026-07-22",due_date:"2026-08-21",status:"sent",account_id:2},
+          {id:12,number:"INV-1047",customer:"Nori Labs",amount_cents:320000,issue_date:"2026-07-15",due_date:"2026-07-25",status:"paid",account_id:2},
+          {id:13,number:"INV-1046",customer:"Elm & Co.",amount_cents:675000,issue_date:"2026-07-02",due_date:"2026-08-01",status:"sent",account_id:2},
+          {id:14,number:"INV-1045",customer:"Atelier North",amount_cents:250000,issue_date:"2026-06-18",due_date:"2026-07-18",status:"overdue",account_id:2},
+          {id:15,number:"INV-1044",customer:"Cedar Health",amount_cents:540000,issue_date:"2026-06-08",due_date:"2026-07-08",status:"paid",account_id:2}
+        ],
+        expenses:[
+          {id:21,vendor:"Figma",description:"Design workspace",amount_cents:7500,expense_date:"2026-07-24",category_id:6,payment_id:1},
+          {id:22,vendor:"Notion",description:"Team plan",amount_cents:9600,expense_date:"2026-07-20",category_id:6,payment_id:1},
+          {id:23,vendor:"Paper Source",description:"Client workshop supplies",amount_cents:18300,expense_date:"2026-07-16",category_id:7,payment_id:1},
+          {id:24,vendor:"United",description:"Client visit — Portland",amount_cents:42800,expense_date:"2026-07-10",category_id:8,payment_id:1}
+        ],
+        transactions:[
+          {id:31,direction:"in",description:"Payment from Nori Labs · INV-1047",amount_cents:320000,transaction_date:"2026-07-25",account_id:1,source:"invoice",source_id:12},
+          {id:32,direction:"out",description:"Figma · Design workspace",amount_cents:7500,transaction_date:"2026-07-24",account_id:1,source:"expense",source_id:21},
+          {id:33,direction:"out",description:"Notion · Team plan",amount_cents:9600,transaction_date:"2026-07-20",account_id:1,source:"expense",source_id:22},
+          {id:34,direction:"out",description:"Paper Source · Client workshop supplies",amount_cents:18300,transaction_date:"2026-07-16",account_id:1,source:"expense",source_id:23},
+          {id:35,direction:"out",description:"United · Client visit — Portland",amount_cents:42800,transaction_date:"2026-07-10",account_id:1,source:"expense",source_id:24},
+          {id:36,direction:"in",description:"Payment from Cedar Health · INV-1044",amount_cents:540000,transaction_date:"2026-07-08",account_id:1,source:"invoice",source_id:15},
+          {id:37,direction:"in",description:"Project deposit · Southbank",amount_cents:220000,transaction_date:"2026-06-28",account_id:1,source:"manual"},
+          {id:38,direction:"out",description:"Insurance premium",amount_cents:84000,transaction_date:"2026-06-03",account_id:1,source:"manual"},
+          {id:39,direction:"in",description:"Retainer payment · Lumen",amount_cents:450000,transaction_date:"2026-05-20",account_id:1,source:"manual"}
+        ]
+      });
+
+      let state;
+      try { state = JSON.parse(localStorage.getItem(KEY)) || seed() } catch (_) { state = seed() }
+      let view = "dashboard";
+      let query = "";
+      const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+      const account = id => state.accounts.find(a => Number(a.id) === Number(id));
+      const total = (items, key="amount_cents") => items.reduce((sum,item)=>sum+(Number(item[key])||0),0);
+      const filtered = items => !query ? items : items.filter(item => Object.values(item).join(" ").toLowerCase().includes(query));
+      const notify = message => { const toast=$("#toast"); toast.textContent=message; toast.classList.add("show"); clearTimeout(notify.timer); notify.timer=setTimeout(()=>toast.classList.remove("show"),2400) };
+
+      function metrics() {
+        const incoming=total(state.transactions.filter(t=>t.direction==="in"));
+        const outgoing=total(state.transactions.filter(t=>t.direction==="out"));
+        const due=total(state.invoices.filter(i=>i.status!=="paid"));
+        return {incoming,outgoing,net:incoming-outgoing,due};
+      }
+
+      function activityRows(items) {
+        if (!items.length) return '<div class="empty">No records yet.</div>';
+        return items.map(t=>`<div class="row">
+          <span class="row-icon ${t.direction==="out"?"out":""}">${t.direction==="in"?"↙":"↗"}</span>
+          <div class="row-main"><b>${esc(t.description)}</b><small>${date(t.transaction_date)} · ${esc(account(t.account_id)?.name || "Uncategorized")}</small></div>
+          <b class="amount ${t.direction}">${t.direction==="in"?"+":"−"}${cash(t.amount_cents,true)}</b>
+        </div>`).join("");
+      }
+
+      function dashboard() {
+        const m=metrics();
+        const paid=state.invoices.filter(i=>i.status==="paid").length;
+        const monthKeys=[];
+        const now=new Date();
+        for(let i=5;i>=0;i--){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-i,1));monthKeys.push({key:d.toISOString().slice(0,7),label:d.toLocaleDateString("en-US",{month:"short",timeZone:"UTC"}),inc:0,out:0})}
+        state.transactions.forEach(t=>{const mo=monthKeys.find(x=>x.key===t.transaction_date.slice(0,7));if(mo)mo[t.direction==="in"?"inc":"out"]+=t.amount_cents});
+        const max=Math.max(1,...monthKeys.flatMap(x=>[x.inc,x.out]));
+        return `<section class="hero">
+          <div><span class="eyebrow">Business snapshot</span><h2>Your money, clearly organized.</h2><p>${paid} invoices are paid and every recorded expense is in your cash ledger.</p></div>
+          <div class="quick"><button data-open="invoice">▤ Send invoice</button><button data-open="expense">↘ Add expense</button><button data-open="transaction">↕ Record money</button></div>
+        </section>
+        <section class="cards">
+          <article class="card dark"><span class="card-label">Net cash flow</span><span class="trend">LIVE</span><strong>${cash(m.net)}</strong><div class="card-sub">All recorded time</div></article>
+          <article class="card"><span class="card-icon">↙</span><span class="card-label">Money in</span><strong>${cash(m.incoming)}</strong><div class="card-sub">Collected payments</div></article>
+          <article class="card out"><span class="card-icon">↗</span><span class="card-label">Money out</span><strong>${cash(m.outgoing)}</strong><div class="card-sub">Recorded expenses</div></article>
+          <article class="card due"><span class="card-icon">◷</span><span class="card-label">Awaiting payment</span><strong>${cash(m.due)}</strong><div class="card-sub">Accounts receivable</div></article>
+        </section>
+        <section class="chart-grid">
+          <article class="panel"><div class="panel-head"><div><p class="kicker">Performance</p><h3>Cash flow</h3></div><small>■ Money in &nbsp; ▫ Money out</small></div>
+            <div class="bars">${monthKeys.map(x=>`<div class="month"><i style="height:${Math.max(3,x.inc/max*100)}%"></i><i class="out" style="height:${Math.max(3,x.out/max*100)}%"></i><small>${x.label}</small></div>`).join("")}</div>
+          </article>
+          <article class="panel"><div class="panel-head"><div><p class="kicker">Invoices</p><h3>Payment health</h3></div></div><div class="health"><div class="donut"><span><b>${paid}</b><small>paid</small></span></div></div></article>
+        </section>
+        <section class="panel activity"><div class="panel-head"><div><p class="kicker">Ledger</p><h3>Recent activity</h3></div><button class="secondary" data-goto="transactions">View all</button></div>${activityRows(state.transactions.slice().sort((a,b)=>b.transaction_date.localeCompare(a.transaction_date)).slice(0,5))}</section>`;
+      }
+
+      function invoices() {
+        const items=filtered(state.invoices.slice().sort((a,b)=>b.issue_date.localeCompare(a.issue_date)));
+        const open=state.invoices.filter(i=>i.status!=="paid");
+        return `<section class="summary">
+          <article class="card"><span class="card-label">Outstanding</span><strong>${cash(total(open))}</strong></article>
+          <article class="card"><span class="card-label">Overdue</span><strong>${cash(total(state.invoices.filter(i=>i.status==="overdue")))}</strong></article>
+          <article class="card"><span class="card-label">Paid</span><strong>${cash(total(state.invoices.filter(i=>i.status==="paid")))}</strong></article>
+        </section>
+        <section class="panel"><div class="panel-head"><div><p class="kicker">Sales</p><h3>All invoices</h3></div><small>${items.length} records</small></div>
+        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Issued</th><th>Due</th><th>Status</th><th class="right">Amount</th></tr></thead><tbody>
+        ${items.map(i=>`<tr><td><b>${esc(i.number)}</b></td><td>${esc(i.customer)}</td><td>${date(i.issue_date)}</td><td>${date(i.due_date)}</td><td><select class="status ${i.status}" data-invoice-status="${i.id}"><option ${i.status==="draft"?"selected":""}>draft</option><option ${i.status==="sent"?"selected":""}>sent</option><option ${i.status==="paid"?"selected":""}>paid</option><option ${i.status==="overdue"?"selected":""}>overdue</option></select></td><td class="right"><b>${cash(i.amount_cents,true)}</b></td></tr>`).join("")}
+        </tbody></table></div>`:'<div class="empty">No invoices match your search.</div>'}</section>`;
+      }
+
+      function expenses() {
+        const items=filtered(state.expenses.slice().sort((a,b)=>b.expense_date.localeCompare(a.expense_date)));
+        return `<section class="intro"><div><span class="eyebrow">Purchases</span><h2>Know exactly where the money goes.</h2><p>Each expense is also recorded automatically in the money-out ledger.</p></div><div class="intro-stat"><span>Total expenses</span><b>${cash(total(state.expenses))}</b></div></section>
+        <section class="panel"><div class="panel-head"><div><p class="kicker">Spending</p><h3>Expense records</h3></div><small>${items.length} records</small></div>
+        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Description</th><th>Category</th><th>Date</th><th>Paid from</th><th class="right">Amount</th></tr></thead><tbody>
+        ${items.map(e=>`<tr><td><b>${esc(e.vendor)}</b></td><td>${esc(e.description)}</td><td><span class="tag">${esc(account(e.category_id)?.name||"Uncategorized")}</span></td><td>${date(e.expense_date)}</td><td>${esc(account(e.payment_id)?.name||"—")}</td><td class="right amount out"><b>−${cash(e.amount_cents,true)}</b></td></tr>`).join("")}
+        </tbody></table></div>`:'<div class="empty">No expenses match your search.</div>'}</section>`;
+      }
+
+      function transactions() {
+        const items=filtered(state.transactions.slice().sort((a,b)=>b.transaction_date.localeCompare(a.transaction_date)));
+        const m=metrics();
+        return `<section class="ledger-summary">
+          <article class="card money-card"><span class="row-icon">↙</span><div><span>Money in</span><b>${cash(m.incoming)}</b></div></article>
+          <article class="card money-card"><span class="row-icon out">↗</span><div><span>Money out</span><b>${cash(m.outgoing)}</b></div></article>
+          <article class="card money-card net"><span class="row-icon">=</span><div><span>Net movement</span><b>${cash(m.net)}</b></div></article>
+        </section>
+        <section class="panel activity"><div class="panel-head"><div><p class="kicker">Cash ledger</p><h3>All money movements</h3></div><small>${items.length} records</small></div>${items.length?activityRows(items):'<div class="empty">No transactions match your search.</div>'}</section>`;
+      }
+
+      function accounts() {
+        const items=filtered(state.accounts.slice().sort((a,b)=>a.code.localeCompare(b.code)));
+        const groups=["asset","liability","equity","income","expense"];
+        return `<section class="intro" style="background:#244b51"><div><span class="eyebrow">Accounting structure</span><h2>A tidy home for every dollar.</h2><p>Assets, liabilities, equity, income, and expenses stay organized.</p></div><div class="intro-stat"><span>Active accounts</span><b>${items.length}</b></div></section>
+        <section class="account-grid">${groups.map(group=>{const list=items.filter(a=>a.type===group);if(!list.length)return"";return`<article class="panel account-panel"><div class="account-head"><span class="account-letter">${group[0].toUpperCase()}</span><div><h3>${group}</h3><small>${list.length} account${list.length===1?"":"s"}</small></div><b class="account-total">${cash(total(list,"balance_cents"))}</b></div>${list.map(a=>`<div class="account-row"><span class="code">${esc(a.code)}</span><b>${esc(a.name)}</b><span>${cash(a.balance_cents,true)}</span></div>`).join("")}</article>`}).join("")||'<div class="empty">No accounts match your search.</div>'}</section>`;
+      }
+
+      const meta={
+        dashboard:{title:"Good morning",sub:"Your business at a glance",button:"＋ New invoice",form:"invoice"},
+        invoices:{title:"Invoices",sub:"VineBooks",button:"＋ New invoice",form:"invoice"},
+        expenses:{title:"Expenses",sub:"VineBooks",button:"＋ New expense",form:"expense"},
+        transactions:{title:"Money in & out",sub:"VineBooks",button:"＋ Record money",form:"transaction"},
+        accounts:{title:"Chart of accounts",sub:"VineBooks",button:"＋ New account",form:"account"}
+      };
+
+      function render() {
+        $("#pageTitle").textContent=meta[view].title;
+        $("#subheading").textContent=meta[view].sub;
+        $("#newBtn").textContent=meta[view].button;
+        $("#searchBox").hidden=view==="dashboard";
+        $("#content").innerHTML=({dashboard,invoices,expenses,transactions,accounts})[view]();
+        document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+      }
+
+      function accountOptions(types) {
+        return state.accounts.filter(a=>types.includes(a.type)).map(a=>`<option value="${a.id}">${esc(a.code)} · ${esc(a.name)}</option>`).join("");
+      }
+
+      function openForm(type) {
+        const configs={
+          invoice:["Create invoice","Record what a customer owes you."],
+          expense:["Record expense","Add a business purchase to your books."],
+          transaction:["Record money","Log a cash movement."],
+          account:["Add account","Extend your chart of accounts."]
+        };
+        let fields="";
+        if(type==="invoice") fields=`<label><span>Customer</span><input name="customer" placeholder="e.g. Northstar Creative" required autofocus></label><div class="form-grid"><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label><label><span>Status</span><select name="status"><option>sent</option><option>draft</option><option>paid</option><option>overdue</option></select></label><label><span>Issue date</span><input name="issue_date" type="date" value="${today()}" required></label><label><span>Due date</span><input name="due_date" type="date" value="${addDays(30)}" required></label></div><label><span>Receivable account</span><select name="account_id">${accountOptions(["asset"])}</select></label>`;
+        if(type==="expense") fields=`<div class="form-grid"><label><span>Vendor</span><input name="vendor" placeholder="e.g. Adobe" required autofocus></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this for?" required></label><div class="form-grid"><label><span>Date</span><input name="expense_date" type="date" value="${today()}" required></label><label><span>Category</span><select name="category_id">${accountOptions(["expense"])}</select></label></div><label><span>Paid from</span><select name="payment_id">${accountOptions(["asset"])}</select></label>`;
+        if(type==="transaction") fields=`<div class="form-grid"><label><span>Direction</span><select name="direction"><option value="in">Money in</option><option value="out">Money out</option></select></label><label><span>Amount</span><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required></label></div><label><span>Description</span><input name="description" placeholder="What was this payment for?" required autofocus></label><div class="form-grid"><label><span>Date</span><input name="transaction_date" type="date" value="${today()}" required></label><label><span>Account</span><select name="account_id">${accountOptions(["asset"])}</select></label></div>`;
+        if(type==="account") fields=`<div class="form-grid"><label><span>Account code</span><input name="code" placeholder="e.g. 6400" required autofocus></label><label><span>Type</span><select name="type"><option>asset</option><option>liability</option><option>equity</option><option>income</option><option selected>expense</option></select></label></div><label><span>Account name</span><input name="name" placeholder="e.g. Marketing & Advertising" required></label>`;
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${configs[type][0]}</h2><p>${configs[type][1]}</p></div><button class="close" data-close>×</button></div><form id="recordForm" data-type="${type}">${fields}<div class="form-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" type="submit">${configs[type][0]}</button></div></form></section></div>`;
+      }
+
+      function addRecord(form) {
+        const data=Object.fromEntries(new FormData(form).entries());
+        const type=form.dataset.type;
+        const cents=Math.round(Number(data.amount||0)*100);
+        if(type==="invoice"){
+          const record={id:id(),number:"INV-"+String(1048+state.invoices.length),customer:data.customer.trim(),amount_cents:cents,issue_date:data.issue_date,due_date:data.due_date,status:data.status,account_id:Number(data.account_id)};
+          state.invoices.push(record);
+          if(record.status==="paid") state.transactions.push({id:id(),direction:"in",description:`Payment from ${record.customer} · ${record.number}`,amount_cents:cents,transaction_date:record.issue_date,account_id:1,source:"invoice",source_id:record.id});
+        }
+        if(type==="expense"){
+          const record={id:id(),vendor:data.vendor.trim(),description:data.description.trim(),amount_cents:cents,expense_date:data.expense_date,category_id:Number(data.category_id),payment_id:Number(data.payment_id)};
+          state.expenses.push(record);
+          state.transactions.push({id:id(),direction:"out",description:`${record.vendor} · ${record.description}`,amount_cents:cents,transaction_date:record.expense_date,account_id:record.payment_id,source:"expense",source_id:record.id});
+        }
+        if(type==="transaction") state.transactions.push({id:id(),direction:data.direction,description:data.description.trim(),amount_cents:cents,transaction_date:data.transaction_date,account_id:Number(data.account_id),source:"manual"});
+        if(type==="account"){
+          if(state.accounts.some(a=>a.code===data.code.trim())) return notify("That account code already exists.");
+          state.accounts.push({id:id(),code:data.code.trim(),name:data.name.trim(),type:data.type,balance_cents:0});
+        }
+        save(); $("#modalRoot").innerHTML=""; render(); notify(configsLabel(type)+" saved.");
+      }
+      const configsLabel=type=>({invoice:"Invoice",expense:"Expense",transaction:"Transaction",account:"Account"})[type];
+
+      $("#nav").addEventListener("click",e=>{const btn=e.target.closest("[data-view]");if(!btn)return;view=btn.dataset.view;query="";$("#search").value="";closeMenu();render()});
+      $("#content").addEventListener("click",e=>{const open=e.target.closest("[data-open]");if(open)openForm(open.dataset.open);const go=e.target.closest("[data-goto]");if(go){view=go.dataset.goto;render()}});
+      $("#content").addEventListener("change",e=>{
+        const select=e.target.closest("[data-invoice-status]"); if(!select)return;
+        const invoice=state.invoices.find(i=>Number(i.id)===Number(select.dataset.invoiceStatus)); if(!invoice)return;
+        const old=invoice.status; invoice.status=select.value;
+        if(select.value==="paid"&&old!=="paid"&&!state.transactions.some(t=>t.source==="invoice"&&Number(t.source_id)===Number(invoice.id))) state.transactions.push({id:id(),direction:"in",description:`Payment from ${invoice.customer} · ${invoice.number}`,amount_cents:invoice.amount_cents,transaction_date:today(),account_id:1,source:"invoice",source_id:invoice.id});
+        save(); render(); notify("Invoice status updated.");
+      });
+      $("#newBtn").addEventListener("click",()=>openForm(meta[view].form));
+      $("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+      $("#modalRoot").addEventListener("click",e=>{if(e.target.matches("[data-close]")||e.target.classList.contains("modal-backdrop"))$("#modalRoot").innerHTML=""});
+      $("#modalRoot").addEventListener("submit",e=>{e.preventDefault();addRecord(e.target)});
+      $("#backupBtn").addEventListener("click",()=>{
+        const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+        const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=`vinebooks-backup-${today()}.json`; a.click(); URL.revokeObjectURL(url); notify("Backup downloaded.");
+      });
+      const closeMenu=()=>{$("#sidebar").classList.remove("open");$("#shade").classList.remove("show")};
+      $("#menuBtn").addEventListener("click",()=>{$("#sidebar").classList.add("open");$("#shade").classList.add("show")});
+      $("#shade").addEventListener("click",closeMenu);
+      render();
+    })();
+  </script>
+</body>
+</html>
