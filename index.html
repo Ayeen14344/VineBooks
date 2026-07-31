@@ -933,10 +933,10 @@
       function businessProfile() {
         const profile=state.print_profile||{};
         return {
-          business_name:profile.business_name||"Your Business",
+          business_name:!profile.business_name||profile.business_name==="Your Business"?"Vine Solutions":profile.business_name,
           address:profile.address||"",
           city_state_zip:profile.city_state_zip||"",
-          email:profile.email||currentUser?.email||"",
+          email:"",
           phone:profile.phone||""
         };
       }
@@ -948,7 +948,7 @@
         const employeeOptions=employees.map(item=>`<option value="${item.id}">${esc(item.name)}${item.role?` - ${esc(item.role)}`:""}</option>`).join("");
         const address=[profile.address,profile.city_state_zip].filter(Boolean).join(", ");
         return `<section class="intro"><div><span class="eyebrow">Printable documents</span><h2>Professional paperwork, ready for PDF.</h2><p>Preview a recorded invoice or prepare an employee paystub, then print or save it as a PDF.</p></div><div class="intro-stat"><span>Templates</span><b>2</b></div></section>
-          <section class="business-profile"><div><h3>${esc(profile.business_name)}</h3><p>${esc(address||"Add your business address")}<br>${esc([profile.email,profile.phone].filter(Boolean).join(" - ")||"Add your business contact details")}</p></div><button class="secondary" data-edit-print-profile>Edit business details</button></section>
+          <section class="business-profile"><div><h3>${esc(profile.business_name)}</h3><p>${esc(address||"Add your business address")}<br>${esc(profile.phone||"Add your business phone number")}</p></div><button class="secondary" data-edit-print-profile>Edit business details</button></section>
           <section class="printable-grid">
             <article class="printable-card"><span class="type-pill">Customer document</span><h3>Invoice template</h3><p>Uses the customer, dates, status, line items, rates, and total from a recorded invoice.</p><label><span>Select invoice</span><select id="invoicePrintSelect" ${state.invoices.length?"":"disabled"}>${invoiceOptions||'<option>No recorded invoices yet</option>'}</select></label><div class="printable-actions"><button class="primary" data-preview-selected-invoice ${state.invoices.length?"":"disabled"}>Preview invoice</button><button class="secondary" data-open="invoice">New invoice</button></div></article>
             <article class="printable-card"><span class="type-pill">Employee document</span><h3>Paystub template</h3><p>Enter earnings and deductions, review the calculated net pay, then print or save as PDF.</p><label><span>Select employee</span><select id="paystubEmployeeSelect" ${employees.length?"":"disabled"}>${employeeOptions||'<option>Add an employee first</option>'}</select></label><div class="printable-actions"><button class="primary" data-open-paystub ${employees.length?"":"disabled"}>Create paystub</button><button class="secondary" data-open="contact">Add employee</button></div></article>
@@ -957,12 +957,12 @@
 
       function openPrintProfileForm() {
         const profile=businessProfile();
-        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>Business details</h2><p>These details appear on invoices and paystubs and sync across devices.</p></div><button class="close" data-close>×</button></div><form id="recordForm" data-type="print_profile"><label><span>Business name</span><input name="business_name" value="${esc(state.print_profile?.business_name||"")}" placeholder="Your legal or trading name" required autofocus></label><label><span>Street address</span><input name="address" value="${esc(profile.address)}" placeholder="Street address"></label><label><span>City, state, ZIP</span><input name="city_state_zip" value="${esc(profile.city_state_zip)}" placeholder="City, ST 00000"></label><div class="form-grid"><label><span>Email</span><input name="email" type="email" value="${esc(profile.email)}" placeholder="billing@example.com"></label><label><span>Phone</span><input name="phone" value="${esc(profile.phone)}" placeholder="(555) 000-0000"></label></div><div class="form-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" type="submit">Save business details</button></div></form></section></div>`;
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>Business details</h2><p>These details appear on invoices and paystubs and sync across devices.</p></div><button class="close" data-close>×</button></div><form id="recordForm" data-type="print_profile"><label><span>Business name</span><input name="business_name" value="${esc(profile.business_name)}" placeholder="Your legal or trading name" required autofocus></label><label><span>Street address</span><input name="address" value="${esc(profile.address)}" placeholder="Street address"></label><label><span>City, state, ZIP</span><input name="city_state_zip" value="${esc(profile.city_state_zip)}" placeholder="City, ST 00000"></label><label><span>Phone</span><input name="phone" value="${esc(profile.phone)}" placeholder="(555) 000-0000"></label><div class="form-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" type="submit">Save business details</button></div></form></section></div>`;
       }
 
       async function savePrintProfile(form) {
         const data=Object.fromEntries(new FormData(form));
-        state.print_profile={business_name:data.business_name.trim(),address:data.address.trim(),city_state_zip:data.city_state_zip.trim(),email:data.email.trim(),phone:data.phone.trim()};
+        state.print_profile={business_name:data.business_name.trim(),address:data.address.trim(),city_state_zip:data.city_state_zip.trim(),email:"",phone:data.phone.trim()};
         await save();
         $("#modalRoot").innerHTML="";
         render();
@@ -1000,7 +1000,7 @@
       }
 
       function documentBrand(profile) {
-        return `<div class="print-doc-brand"><h1>${esc(profile.business_name)}</h1>${profile.address?`<p>${esc(profile.address)}</p>`:""}${profile.city_state_zip?`<p>${esc(profile.city_state_zip)}</p>`:""}${profile.email?`<p>${esc(profile.email)}</p>`:""}${profile.phone?`<p>${esc(profile.phone)}</p>`:""}</div>`;
+        return `<div class="print-doc-brand"><h1>${esc(profile.business_name)}</h1>${profile.address?`<p>${esc(profile.address)}</p>`:""}${profile.city_state_zip?`<p>${esc(profile.city_state_zip)}</p>`:""}${profile.phone?`<p>${esc(profile.phone)}</p>`:""}</div>`;
       }
 
       function invoiceDocument(invoice) {
