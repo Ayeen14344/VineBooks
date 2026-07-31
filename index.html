@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#123f32">
   <title>VineBooks — Simple accounting</title>
-  <meta name="description" content="Record invoices, expenses, and every dollar in and out.">
+  <meta name="description" content="Record invoices, expenses, payroll documents, and every dollar in and out.">
   <style>
     :root {
       --ink:#14231d; --muted:#6c7772; --green:#123f32; --green2:#1e5d4a;
@@ -258,6 +258,47 @@
     .journal-balance.balanced { color:#24674f; background:#e1f0e8 }
     .gaap-note { margin-bottom:14px; padding:10px 12px; border-left:3px solid var(--green2); border-radius:0 8px 8px 0; color:#53605a; background:#edf3ee; font-size:9px; line-height:1.5 }
     .primary:disabled { cursor:not-allowed; opacity:.45 }
+    .printable-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:18px }
+    .printable-card { padding:22px; border:1px solid var(--line); border-radius:14px; background:#fff }
+    .printable-card h3 { margin:8px 0 6px; font:500 20px Georgia,serif }
+    .printable-card p { min-height:34px; margin:0 0 17px; color:var(--muted); font-size:10px; line-height:1.6 }
+    .printable-card label { margin-bottom:10px }
+    .printable-actions { display:flex; align-items:center; gap:9px; margin-top:12px }
+    .business-profile { display:grid; grid-template-columns:1fr auto; align-items:center; gap:20px; margin-top:18px; padding:18px 20px; border:1px solid var(--line); border-radius:14px; background:#f8f9f5 }
+    .business-profile h3 { margin:0 0 5px; font:500 17px Georgia,serif }
+    .business-profile p { margin:0; color:var(--muted); font-size:10px; line-height:1.55 }
+    .paystub-live-total { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:5px 0 15px }
+    .paystub-live-total div { padding:12px; border-radius:9px; background:#eef2ed }
+    .paystub-live-total span,.paystub-live-total b { display:block }
+    .paystub-live-total span { color:var(--muted); font-size:8px; font-weight:800; text-transform:uppercase }
+    .paystub-live-total b { margin-top:4px; font:500 17px Georgia,serif }
+    .paystub-live-total .net { color:#fff; background:var(--green) }
+    .print-preview { padding:20px; overflow:auto; background:#dfe3df }
+    .print-document { width:8.5in; min-height:11in; margin:0 auto; padding:.55in; color:#17221e; background:#fff; box-shadow:0 10px 35px rgba(8,25,19,.16); font:10pt Arial,sans-serif }
+    .print-doc-head { display:flex; justify-content:space-between; gap:28px; padding-bottom:24px; border-bottom:3px solid #173f33 }
+    .print-doc-brand h1 { margin:0 0 8px; color:#173f33; font:700 25pt Georgia,serif }
+    .print-doc-brand p,.print-doc-meta p { margin:2px 0; color:#52615b; line-height:1.35 }
+    .print-doc-meta { min-width:210px; text-align:right }
+    .print-doc-meta h2 { margin:0 0 10px; color:#173f33; font:500 24pt Georgia,serif; text-transform:uppercase }
+    .print-doc-meta strong { color:#17221e }
+    .print-info-grid { display:grid; grid-template-columns:1fr 1fr; gap:30px; margin:26px 0 }
+    .print-info-block span { display:block; margin-bottom:8px; color:#76817c; font-size:7.5pt; font-weight:800; letter-spacing:.12em; text-transform:uppercase }
+    .print-info-block b { display:block; margin-bottom:4px; font-size:11pt }
+    .print-info-block p { margin:2px 0; color:#52615b; line-height:1.4 }
+    .print-table { width:100%; border-collapse:collapse }
+    .print-table th { padding:10px 9px; color:#fff; background:#173f33; font-size:7.5pt; letter-spacing:.08em; text-align:left; text-transform:uppercase }
+    .print-table td { padding:11px 9px; border-bottom:1px solid #dde2df; line-height:1.35; vertical-align:top }
+    .print-table .number { text-align:right; white-space:nowrap }
+    .print-summary { width:43%; margin:22px 0 0 auto }
+    .print-summary div { display:flex; justify-content:space-between; gap:20px; padding:8px 4px; border-bottom:1px solid #dde2df }
+    .print-summary .grand-total { margin-top:4px; padding:12px 10px; border:0; color:#fff; background:#173f33; font-size:13pt }
+    .print-status { display:inline-block; margin-top:8px; padding:5px 8px; border-radius:4px; color:#173f33; background:#e7f0eb; font-size:8pt; font-weight:800; text-transform:uppercase }
+    .print-section-title { margin:24px 0 8px; color:#173f33; font:700 10pt Arial,sans-serif; letter-spacing:.08em; text-transform:uppercase }
+    .print-note { margin-top:30px; padding-top:13px; border-top:1px solid #dde2df; color:#68746f; font-size:8.5pt; line-height:1.55 }
+    .print-net-pay { display:flex; align-items:center; justify-content:space-between; margin:25px 0 0; padding:16px 18px; color:#fff; background:#173f33 }
+    .print-net-pay span { font-size:9pt; font-weight:800; letter-spacing:.1em; text-transform:uppercase }
+    .print-net-pay b { font:500 22pt Georgia,serif }
+    #printRoot { display:none }
     .form-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:10px; padding-top:18px; border-top:1px solid var(--line) }
     .toast { position:fixed; right:24px; bottom:24px; z-index:200; max-width:320px; padding:13px 16px; border-radius:10px; color:#fff; background:var(--green); box-shadow:0 15px 38px rgba(12,45,35,.25); font-size:11px; font-weight:700; transform:translateY(20px); opacity:0; pointer-events:none; transition:.2s }
     .toast.show { transform:none; opacity:1 }
@@ -268,6 +309,7 @@
       .chart-grid { grid-template-columns:1fr }
       .contact-summary { grid-template-columns:repeat(2,1fr) }
       .search { display:none }
+      .printable-grid { grid-template-columns:1fr }
     }
     @media (max-width:800px) {
       .app { display:block }
@@ -298,6 +340,16 @@
       .report-date-fields label { min-width:0 }
       .panel { padding-inline:17px }
       .account-panel { padding:0 }
+      .business-profile { grid-template-columns:1fr }
+      .paystub-live-total { grid-template-columns:1fr }
+    }
+    @page { size:Letter; margin:.3in }
+    @media print {
+      body.printing { background:#fff }
+      body.printing > *:not(#printRoot) { display:none !important }
+      body.printing #printRoot { display:block !important }
+      body.printing .print-document { width:auto; min-height:auto; margin:0; padding:.25in; box-shadow:none }
+      body.printing .print-doc-head,body.printing .print-table th,body.printing .print-net-pay,body.printing .print-summary .grand-total { -webkit-print-color-adjust:exact; print-color-adjust:exact }
     }
   </style>
 </head>
@@ -315,6 +367,7 @@
         <button class="nav-btn" data-view="journals"><span class="nav-icon">⇄</span>Journal entries</button>
         <button class="nav-btn" data-view="accounts"><span class="nav-icon">≡</span>Chart of accounts</button>
         <button class="nav-btn" data-view="reports"><span class="nav-icon">▥</span>Reports</button>
+        <button class="nav-btn" data-view="printables"><span class="nav-icon">PDF</span>Printables</button>
         <button class="nav-btn" data-view="contacts"><span class="nav-icon">◎</span>People &amp; companies</button>
       </nav>
       <div class="sidebar-foot">
@@ -337,6 +390,7 @@
     </main>
   </div>
   <div id="modalRoot"></div>
+  <div id="printRoot"></div>
   <div class="toast" id="toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -362,7 +416,7 @@
       const titleCase = value => value.charAt(0).toUpperCase()+value.slice(1);
 
       const seed = () => ({
-        schema_version:5,
+        schema_version:6,
         accounts:[
           {id:1,code:"1000",name:"Business Checking",type:"asset",normal_balance:"debit",balance_cents:0},
           {id:2,code:"1100",name:"Accounts Receivable",type:"asset",normal_balance:"debit",balance_cents:0},
@@ -380,6 +434,7 @@
         transactions:[],
         contacts:[],
         journals:[],
+        print_profile:{business_name:"",address:"",city_state_zip:"",email:"",phone:""},
         audit_log:[]
       });
 
@@ -401,6 +456,7 @@
         input.transactions=Array.isArray(input.transactions)?input.transactions:[];
         input.contacts=Array.isArray(input.contacts)?input.contacts:[];
         input.journals=Array.isArray(input.journals)?input.journals:[];
+        input.print_profile={business_name:"",address:"",city_state_zip:"",email:"",phone:"",...(input.print_profile||{})};
         input.audit_log=Array.isArray(input.audit_log)?input.audit_log:[];
         const defaults=seed().accounts;
         defaults.forEach(defaultAccount=>{
@@ -455,7 +511,7 @@
           entry.credit_account_id=firstCredit?.account_id||entry.credit_account_id;
           entry.basis=entry.basis||"accrual";
         });
-        input.schema_version=5;
+        input.schema_version=6;
         return input;
       }
 
@@ -463,6 +519,8 @@
       let cloud = null;
       let currentUser = null;
       let view = "dashboard";
+      let pendingPrintHtml = "";
+      let pendingPrintTitle = "VineBooks document";
       let query = "";
       let contactFilter = "all";
       let reportView = "profit-loss";
@@ -634,7 +692,7 @@
         const { data,error }=await cloud.from("vinebooks_data").select("payload").eq("user_id",currentUser.id).maybeSingle();
         if(error) throw error;
         if(data?.payload && Array.isArray(data.payload.accounts)) {
-          const needsUpgrade=Number(data.payload.schema_version||0)<5;
+          const needsUpgrade=Number(data.payload.schema_version||0)<6;
           state=normalizeState(data.payload);
           if(needsUpgrade) await save();
           return false;
@@ -811,7 +869,7 @@
         </section>
         <section class="panel"><div class="panel-head"><div><p class="kicker">People & companies</p><h3>${contactFilter==="all"?"All contacts":titleCase(contactFilter)+"s"}</h3></div><button class="secondary" data-contact-filter="all">Show all</button></div>
         ${items.length?`<div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Company / role</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody>
-        ${items.map(person=>{const activityCount=contactActivity(person).length;return`<tr class="contact-row" tabindex="0" data-edit-contact="${person.id}"><td><div class="contact-name"><span class="contact-avatar">${esc(person.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase())}</span><b>${esc(person.name)}</b><button class="contact-activity-link" data-contact-activity="${person.id}">Transactions (${activityCount})</button></div></td><td><span class="type-pill">${esc(person.type)}</span></td><td>${esc(person.company||person.role||"—")}</td><td>${esc(person.email||"—")}</td><td>${esc(person.phone||"—")}</td><td>${esc(person.status||"Active")}</td></tr>`}).join("")}
+        ${items.map(person=>{const activityCount=contactActivity(person).length;return`<tr class="contact-row" tabindex="0" data-edit-contact="${person.id}"><td><div class="contact-name"><span class="contact-avatar">${esc(person.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase())}</span><b>${esc(person.name)}</b><button class="contact-activity-link" data-contact-activity="${person.id}">Transactions (${activityCount})</button>${person.type==="employee"?`<button class="contact-activity-link" data-open-paystub="${person.id}">Paystub</button>`:""}</div></td><td><span class="type-pill">${esc(person.type)}</span></td><td>${esc(person.company||person.role||"—")}</td><td>${esc(person.email||"—")}</td><td>${esc(person.phone||"—")}</td><td>${esc(person.status||"Active")}</td></tr>`}).join("")}
         </tbody></table></div>`:'<div class="empty">No contacts here yet. Add an employee, vendor, customer, or partner.</div>'}</section>`;
       }
 
@@ -872,6 +930,111 @@
           </article>`;
       }
 
+      function businessProfile() {
+        const profile=state.print_profile||{};
+        return {
+          business_name:profile.business_name||"Your Business",
+          address:profile.address||"",
+          city_state_zip:profile.city_state_zip||"",
+          email:profile.email||currentUser?.email||"",
+          phone:profile.phone||""
+        };
+      }
+
+      function printables() {
+        const profile=businessProfile();
+        const invoiceOptions=state.invoices.slice().sort((a,b)=>(b.issue_date||"").localeCompare(a.issue_date||"")).map(item=>`<option value="${item.id}">${esc(item.number)} - ${esc(item.customer)} - ${cash(item.amount_cents,true)}</option>`).join("");
+        const employees=state.contacts.filter(item=>item.type==="employee"&&item.status!=="Inactive").sort((a,b)=>a.name.localeCompare(b.name));
+        const employeeOptions=employees.map(item=>`<option value="${item.id}">${esc(item.name)}${item.role?` - ${esc(item.role)}`:""}</option>`).join("");
+        const address=[profile.address,profile.city_state_zip].filter(Boolean).join(", ");
+        return `<section class="intro"><div><span class="eyebrow">Printable documents</span><h2>Professional paperwork, ready for PDF.</h2><p>Preview a recorded invoice or prepare an employee paystub, then print or save it as a PDF.</p></div><div class="intro-stat"><span>Templates</span><b>2</b></div></section>
+          <section class="business-profile"><div><h3>${esc(profile.business_name)}</h3><p>${esc(address||"Add your business address")}<br>${esc([profile.email,profile.phone].filter(Boolean).join(" - ")||"Add your business contact details")}</p></div><button class="secondary" data-edit-print-profile>Edit business details</button></section>
+          <section class="printable-grid">
+            <article class="printable-card"><span class="type-pill">Customer document</span><h3>Invoice template</h3><p>Uses the customer, dates, status, line items, rates, and total from a recorded invoice.</p><label><span>Select invoice</span><select id="invoicePrintSelect" ${state.invoices.length?"":"disabled"}>${invoiceOptions||'<option>No recorded invoices yet</option>'}</select></label><div class="printable-actions"><button class="primary" data-preview-selected-invoice ${state.invoices.length?"":"disabled"}>Preview invoice</button><button class="secondary" data-open="invoice">New invoice</button></div></article>
+            <article class="printable-card"><span class="type-pill">Employee document</span><h3>Paystub template</h3><p>Enter earnings and deductions, review the calculated net pay, then print or save as PDF.</p><label><span>Select employee</span><select id="paystubEmployeeSelect" ${employees.length?"":"disabled"}>${employeeOptions||'<option>Add an employee first</option>'}</select></label><div class="printable-actions"><button class="primary" data-open-paystub ${employees.length?"":"disabled"}>Create paystub</button><button class="secondary" data-open="contact">Add employee</button></div></article>
+          </section>`;
+      }
+
+      function openPrintProfileForm() {
+        const profile=businessProfile();
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>Business details</h2><p>These details appear on invoices and paystubs and sync across devices.</p></div><button class="close" data-close>×</button></div><form id="recordForm" data-type="print_profile"><label><span>Business name</span><input name="business_name" value="${esc(state.print_profile?.business_name||"")}" placeholder="Your legal or trading name" required autofocus></label><label><span>Street address</span><input name="address" value="${esc(profile.address)}" placeholder="Street address"></label><label><span>City, state, ZIP</span><input name="city_state_zip" value="${esc(profile.city_state_zip)}" placeholder="City, ST 00000"></label><div class="form-grid"><label><span>Email</span><input name="email" type="email" value="${esc(profile.email)}" placeholder="billing@example.com"></label><label><span>Phone</span><input name="phone" value="${esc(profile.phone)}" placeholder="(555) 000-0000"></label></div><div class="form-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" type="submit">Save business details</button></div></form></section></div>`;
+      }
+
+      async function savePrintProfile(form) {
+        const data=Object.fromEntries(new FormData(form));
+        state.print_profile={business_name:data.business_name.trim(),address:data.address.trim(),city_state_zip:data.city_state_zip.trim(),email:data.email.trim(),phone:data.phone.trim()};
+        await save();
+        $("#modalRoot").innerHTML="";
+        render();
+        notify("Business details saved and synced.");
+      }
+
+      function employeeOptions(selected) {
+        return state.contacts.filter(item=>item.type==="employee"&&item.status!=="Inactive").sort((a,b)=>a.name.localeCompare(b.name)).map(item=>`<option value="${item.id}" ${Number(item.id)===Number(selected)?"selected":""}>${esc(item.name)}${item.role?` - ${esc(item.role)}`:""}</option>`).join("");
+      }
+
+      function openPaystubForm(employeeId) {
+        const employees=state.contacts.filter(item=>item.type==="employee"&&item.status!=="Inactive");
+        if(!employees.length){notify("Add an active employee before creating a paystub.");return}
+        const selected=employeeId||employees[0].id;
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal wide" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>Create paystub</h2><p>Enter actual payroll figures. VineBooks calculates totals but does not calculate payroll taxes.</p></div><button class="close" data-close>×</button></div><form id="recordForm" data-type="paystub"><div class="form-grid"><label><span>Employee</span><select name="employee_id" required>${employeeOptions(selected)}</select></label><label><span>Employee ID (optional)</span><input name="employee_number" placeholder="EMP-001"></label><label><span>Pay period start</span><input name="period_start" type="date" value="${addDays(-14)}" required></label><label><span>Pay period end</span><input name="period_end" type="date" value="${today()}" required></label><label><span>Pay date</span><input name="pay_date" type="date" value="${today()}" required></label></div><div class="line-items"><div class="line-items-head"><b>Earnings</b><span style="font-size:9px;color:var(--muted)">Enter hours and rates</span></div><div style="padding:14px"><div class="form-grid"><label><span>Regular hours</span><input name="regular_hours" type="number" min="0" step=".01" value="0"></label><label><span>Regular hourly rate</span><input name="regular_rate" type="number" min="0" step=".01" value="0"></label><label><span>Overtime hours</span><input name="overtime_hours" type="number" min="0" step=".01" value="0"></label><label><span>Overtime hourly rate</span><input name="overtime_rate" type="number" min="0" step=".01" value="0"></label><label><span>Bonus / other earnings</span><input name="bonus" type="number" min="0" step=".01" value="0"></label></div></div></div><div class="line-items"><div class="line-items-head"><b>Withholdings and deductions</b><span style="font-size:9px;color:var(--muted)">Use amounts from your payroll calculations</span></div><div style="padding:14px"><div class="form-grid"><label><span>Federal income tax</span><input name="federal_tax" type="number" min="0" step=".01" value="0"></label><label><span>State / local tax</span><input name="state_tax" type="number" min="0" step=".01" value="0"></label><label><span>Social Security</span><input name="social_security" type="number" min="0" step=".01" value="0"></label><label><span>Medicare</span><input name="medicare" type="number" min="0" step=".01" value="0"></label><label><span>Other deductions</span><input name="other_deductions" type="number" min="0" step=".01" value="0"></label></div></div></div><div class="form-grid"><label><span>YTD gross pay (optional)</span><input name="ytd_gross" type="number" min="0" step=".01" placeholder="0.00"></label><label><span>YTD deductions (optional)</span><input name="ytd_deductions" type="number" min="0" step=".01" placeholder="0.00"></label></div><div class="paystub-live-total"><div><span>Gross pay</span><b data-paystub-gross>${cash(0,true)}</b></div><div><span>Total deductions</span><b data-paystub-deductions>${cash(0,true)}</b></div><div class="net"><span>Net pay</span><b data-paystub-net>${cash(0,true)}</b></div></div><div class="gaap-note">This template documents payroll amounts only. Confirm tax withholdings and payroll compliance with your payroll provider or accountant.</div><div class="form-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" type="submit">Preview paystub</button></div></form></section></div>`;
+        updatePaystubTotals($("#recordForm"));
+      }
+
+      function paystubAmounts(form) {
+        const number=name=>Math.max(0,Number(form.elements[name]?.value)||0);
+        const regular=Math.round(number("regular_hours")*number("regular_rate")*100);
+        const overtime=Math.round(number("overtime_hours")*number("overtime_rate")*100);
+        const bonus=Math.round(number("bonus")*100);
+        const deductions=["federal_tax","state_tax","social_security","medicare","other_deductions"].reduce((sum,name)=>sum+Math.round(number(name)*100),0);
+        const gross=regular+overtime+bonus;
+        return {regular,overtime,bonus,gross,deductions,net:gross-deductions};
+      }
+
+      function updatePaystubTotals(form) {
+        if(!form||form.dataset.type!=="paystub")return;
+        const amounts=paystubAmounts(form);
+        form.querySelector("[data-paystub-gross]").textContent=cash(amounts.gross,true);
+        form.querySelector("[data-paystub-deductions]").textContent=cash(amounts.deductions,true);
+        form.querySelector("[data-paystub-net]").textContent=cash(amounts.net,true);
+      }
+
+      function documentBrand(profile) {
+        return `<div class="print-doc-brand"><h1>${esc(profile.business_name)}</h1>${profile.address?`<p>${esc(profile.address)}</p>`:""}${profile.city_state_zip?`<p>${esc(profile.city_state_zip)}</p>`:""}${profile.email?`<p>${esc(profile.email)}</p>`:""}${profile.phone?`<p>${esc(profile.phone)}</p>`:""}</div>`;
+      }
+
+      function invoiceDocument(invoice) {
+        const profile=businessProfile();
+        const customer=state.contacts.find(item=>item.type==="customer"&&item.name.trim().toLowerCase()===String(invoice.customer).trim().toLowerCase());
+        return `<article class="print-document"><header class="print-doc-head">${documentBrand(profile)}<div class="print-doc-meta"><h2>Invoice</h2><p><strong>${esc(invoice.number)}</strong></p><span class="print-status">${esc(invoice.status)}</span></div></header><section class="print-info-grid"><div class="print-info-block"><span>Bill to</span><b>${esc(invoice.customer)}</b>${customer?.company?`<p>${esc(customer.company)}</p>`:""}${customer?.email?`<p>${esc(customer.email)}</p>`:""}${customer?.phone?`<p>${esc(customer.phone)}</p>`:""}</div><div class="print-info-block"><span>Invoice details</span><p><strong>Issue date:</strong> ${date(invoice.issue_date)}</p><p><strong>Due date:</strong> ${date(invoice.due_date)}</p>${invoice.paid_date?`<p><strong>Paid date:</strong> ${date(invoice.paid_date)}</p>`:""}</div></section><table class="print-table"><thead><tr><th>Description</th><th class="number">Quantity</th><th class="number">Rate</th><th class="number">Amount</th></tr></thead><tbody>${invoice.lines.map(line=>`<tr><td>${esc(line.description)}</td><td class="number">${Number(line.quantity).toLocaleString("en-US")}</td><td class="number">${cash(line.unit_price_cents,true)}</td><td class="number">${cash(line.amount_cents,true)}</td></tr>`).join("")}</tbody></table><div class="print-summary"><div><span>Subtotal</span><b>${cash(invoice.amount_cents,true)}</b></div><div class="grand-total"><span>Total</span><b>${cash(invoice.amount_cents,true)}</b></div></div><p class="print-note">Payment is due by ${date(invoice.due_date)}. Thank you for your business.</p></article>`;
+      }
+
+      function paystubDocument(form) {
+        const data=Object.fromEntries(new FormData(form));
+        const employee=state.contacts.find(item=>Number(item.id)===Number(data.employee_id));
+        const profile=businessProfile(),amounts=paystubAmounts(form);
+        const cents=name=>Math.round((Math.max(0,Number(data[name])||0))*100);
+        const deductionRows=[["Federal income tax",cents("federal_tax")],["State / local tax",cents("state_tax")],["Social Security",cents("social_security")],["Medicare",cents("medicare")],["Other deductions",cents("other_deductions")]];
+        return `<article class="print-document"><header class="print-doc-head">${documentBrand(profile)}<div class="print-doc-meta"><h2>Paystub</h2><p><strong>Pay date:</strong> ${date(data.pay_date)}</p><p>${date(data.period_start)} - ${date(data.period_end)}</p></div></header><section class="print-info-grid"><div class="print-info-block"><span>Employee</span><b>${esc(employee?.name||"Employee")}</b>${employee?.role?`<p>${esc(employee.role)}</p>`:""}${employee?.email?`<p>${esc(employee.email)}</p>`:""}</div><div class="print-info-block"><span>Payroll details</span>${data.employee_number?`<p><strong>Employee ID:</strong> ${esc(data.employee_number)}</p>`:""}<p><strong>Pay period:</strong> ${date(data.period_start)} - ${date(data.period_end)}</p><p><strong>Pay date:</strong> ${date(data.pay_date)}</p></div></section><h3 class="print-section-title">Earnings</h3><table class="print-table"><thead><tr><th>Description</th><th class="number">Hours</th><th class="number">Rate</th><th class="number">Current</th></tr></thead><tbody><tr><td>Regular pay</td><td class="number">${Number(data.regular_hours||0).toFixed(2)}</td><td class="number">${cash(cents("regular_rate"),true)}</td><td class="number">${cash(amounts.regular,true)}</td></tr><tr><td>Overtime pay</td><td class="number">${Number(data.overtime_hours||0).toFixed(2)}</td><td class="number">${cash(cents("overtime_rate"),true)}</td><td class="number">${cash(amounts.overtime,true)}</td></tr><tr><td>Bonus / other earnings</td><td></td><td></td><td class="number">${cash(amounts.bonus,true)}</td></tr></tbody></table><div class="print-summary"><div><span>Gross pay</span><b>${cash(amounts.gross,true)}</b></div></div><h3 class="print-section-title">Withholdings and deductions</h3><table class="print-table"><thead><tr><th>Description</th><th class="number">Current</th></tr></thead><tbody>${deductionRows.map(item=>`<tr><td>${item[0]}</td><td class="number">${cash(item[1],true)}</td></tr>`).join("")}<tr><td><strong>Total deductions</strong></td><td class="number"><strong>${cash(amounts.deductions,true)}</strong></td></tr></tbody></table><div class="print-net-pay"><span>Net pay</span><b>${cash(amounts.net,true)}</b></div>${data.ytd_gross||data.ytd_deductions?`<div class="print-summary"><div><span>YTD gross pay</span><b>${cash(cents("ytd_gross"),true)}</b></div><div><span>YTD deductions</span><b>${cash(cents("ytd_deductions"),true)}</b></div><div><span>YTD net pay</span><b>${cash(cents("ytd_gross")-cents("ytd_deductions"),true)}</b></div></div>`:""}<p class="print-note">Earnings statement for payroll record purposes. Tax and deduction amounts were entered by the employer.</p></article>`;
+      }
+
+      function openPrintPreview(title,html) {
+        pendingPrintTitle=title;
+        pendingPrintHtml=html;
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal wide" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${esc(title)}</h2><p>Review the document, then use your browser's Save as PDF option.</p></div><button class="close" data-close>×</button></div><div class="print-preview">${html}</div><div class="form-actions" style="margin:0;padding:16px 24px 20px"><button class="secondary" data-close>Close</button><button class="primary" data-print-document>Print / Save as PDF</button></div></section></div>`;
+      }
+
+      function printPendingDocument() {
+        const oldTitle=document.title;
+        $("#printRoot").innerHTML=pendingPrintHtml;
+        document.title=pendingPrintTitle.replace(/[^a-z0-9_-]+/gi,"-");
+        document.body.classList.add("printing");
+        const cleanup=()=>{document.body.classList.remove("printing");$("#printRoot").innerHTML="";document.title=oldTitle;window.removeEventListener("afterprint",cleanup)};
+        window.addEventListener("afterprint",cleanup);
+        window.print();
+        setTimeout(()=>{if(document.body.classList.contains("printing"))cleanup()},1500);
+      }
+
       const meta={
         dashboard:{title:"Good morning",sub:"Your business at a glance",button:"＋ New invoice",form:"invoice"},
         invoices:{title:"Invoices",sub:"VineBooks",button:"＋ New invoice",form:"invoice"},
@@ -880,6 +1043,7 @@
         journals:{title:"Journal entries",sub:"VineBooks",button:"＋ New journal entry",form:"journal"},
         accounts:{title:"Chart of accounts",sub:"VineBooks",button:"＋ New account",form:"account"},
         reports:{title:"Reports",sub:"VineBooks",button:"＋ New journal entry",form:"journal"},
+        printables:{title:"Printables",sub:"Invoices and payroll documents",button:"＋ Create paystub",form:"paystub"},
         contacts:{title:"People & companies",sub:"VineBooks",button:"＋ New contact",form:"contact"}
       };
 
@@ -887,8 +1051,8 @@
         $("#pageTitle").textContent=meta[view].title;
         $("#subheading").textContent=meta[view].sub;
         $("#newBtn").textContent=meta[view].button;
-        $("#searchBox").hidden=view==="dashboard"||view==="reports";
-        $("#content").innerHTML=({dashboard,invoices,expenses,transactions,journals,accounts,reports,contacts})[view]();
+        $("#searchBox").hidden=view==="dashboard"||view==="reports"||view==="printables";
+        $("#content").innerHTML=({dashboard,invoices,expenses,transactions,journals,accounts,reports,printables,contacts})[view]();
         document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
       }
 
@@ -1022,7 +1186,7 @@
 
       function openInvoiceDetail(invoiceId) {
         const invoice=state.invoices.find(item=>Number(item.id)===Number(invoiceId));if(!invoice)return;
-        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal wide" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${esc(invoice.number)}</h2><p>${esc(invoice.customer)} · ${date(invoice.issue_date)} · ${titleCase(invoice.status)}</p></div><button class="close" data-close>×</button></div><div style="padding:22px 24px"><div class="entry-lines">${invoice.lines.map(line=>`<div class="entry-line"><span>${esc(line.description)} · ${line.quantity} × ${cash(line.unit_price_cents,true)} · ${esc(account(line.income_account_id)?.name||"Uncategorized")}</span><b>${cash(line.amount_cents,true)}</b></div>`).join("")}<div class="entry-line"><span><b>Invoice total</b></span><b>${cash(invoice.amount_cents,true)}</b></div></div><div class="form-actions"><button class="danger-button" data-delete-invoice="${invoice.id}">Delete invoice</button><button class="secondary" data-edit-invoice="${invoice.id}">Edit invoice</button><button class="primary" data-close>Close</button></div></div></section></div>`;
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal wide" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${esc(invoice.number)}</h2><p>${esc(invoice.customer)} · ${date(invoice.issue_date)} · ${titleCase(invoice.status)}</p></div><button class="close" data-close>×</button></div><div style="padding:22px 24px"><div class="entry-lines">${invoice.lines.map(line=>`<div class="entry-line"><span>${esc(line.description)} · ${line.quantity} × ${cash(line.unit_price_cents,true)} · ${esc(account(line.income_account_id)?.name||"Uncategorized")}</span><b>${cash(line.amount_cents,true)}</b></div>`).join("")}<div class="entry-line"><span><b>Invoice total</b></span><b>${cash(invoice.amount_cents,true)}</b></div></div><div class="form-actions"><button class="danger-button" data-delete-invoice="${invoice.id}">Delete invoice</button><button class="secondary" data-edit-invoice="${invoice.id}">Edit invoice</button><button class="secondary" data-preview-invoice="${invoice.id}">Print / PDF</button><button class="primary" data-close>Close</button></div></div></section></div>`;
       }
 
       function openExpenseDetail(expenseId) {
@@ -1180,6 +1344,9 @@
 
       $("#nav").addEventListener("click",e=>{const btn=e.target.closest("[data-view]");if(!btn)return;view=btn.dataset.view;query="";$("#search").value="";closeMenu();render()});
       $("#content").addEventListener("click",e=>{
+        const profileButton=e.target.closest("[data-edit-print-profile]");if(profileButton){openPrintProfileForm();return}
+        const selectedInvoice=e.target.closest("[data-preview-selected-invoice]");if(selectedInvoice){const invoice=state.invoices.find(item=>Number(item.id)===Number($("#invoicePrintSelect")?.value));if(invoice)openPrintPreview(`Invoice ${invoice.number}`,invoiceDocument(invoice));return}
+        const paystubButton=e.target.closest("[data-open-paystub]");if(paystubButton){openPaystubForm(paystubButton.dataset.openPaystub||$("#paystubEmployeeSelect")?.value);return}
         const open=e.target.closest("[data-open]");if(open)openForm(open.dataset.open,{template:open.dataset.template,direction:open.dataset.direction});
         const go=e.target.closest("[data-goto]");if(go){view=go.dataset.goto;query="";$("#search").value="";render()}
         const filter=e.target.closest("[data-contact-filter]");if(filter){contactFilter=filter.dataset.contactFilter;render()}
@@ -1225,10 +1392,11 @@
         try { await save(); render(); notify("Invoice status updated and synced."); }
         catch(error) { notify("Could not save: "+(error.message||"sync failed")); }
       });
-      $("#newBtn").addEventListener("click",()=>openForm(meta[view].form));
+      $("#newBtn").addEventListener("click",()=>view==="printables"?openPaystubForm():openForm(meta[view].form));
       $("#search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
       $("#modalRoot").addEventListener("input",e=>{
         const form=e.target.closest("#recordForm");if(!form)return;
+        if(form.dataset.type==="paystub"){updatePaystubTotals(form);return}
         if(form.dataset.type==="journal"&&(e.target.dataset.field==="debit"||e.target.dataset.field==="credit")&&Number(e.target.value)>0) {
           const other=e.target.dataset.field==="debit"?"credit":"debit";
           e.target.closest("[data-line-row]").querySelector(`[data-field="${other}"]`).value="";
@@ -1244,6 +1412,9 @@
       });
       $("#modalRoot").addEventListener("click",async e=>{
         if(e.target.matches("[data-close]")||e.target.classList.contains("modal-backdrop")){$("#modalRoot").innerHTML="";return}
+        const printDocument=e.target.closest("[data-print-document]");if(printDocument){printPendingDocument();return}
+        const invoicePreview=e.target.closest("[data-preview-invoice]");if(invoicePreview){const invoice=state.invoices.find(item=>Number(item.id)===Number(invoicePreview.dataset.previewInvoice));if(invoice)openPrintPreview(`Invoice ${invoice.number}`,invoiceDocument(invoice));return}
+        const paystubButton=e.target.closest("[data-open-paystub]");if(paystubButton){openPaystubForm(paystubButton.dataset.openPaystub);return}
         const open=e.target.closest("[data-open]");if(open){openForm(open.dataset.open,{template:open.dataset.template});return}
         const editContact=e.target.closest("[data-edit-contact]");if(editContact){openForm("contact",{contactId:editContact.dataset.editContact});return}
         const activityRecord=e.target.closest("[data-open-activity]");
@@ -1290,7 +1461,12 @@
           await save();$("#modalRoot").innerHTML="";render();notify("Reversing journal entry posted.");
         }
       });
-      $("#modalRoot").addEventListener("submit",async e=>{e.preventDefault();await addRecord(e.target)});
+      $("#modalRoot").addEventListener("submit",async e=>{
+        e.preventDefault();
+        if(e.target.dataset.type==="print_profile"){try{await savePrintProfile(e.target)}catch(error){notify("Could not save: "+(error.message||"sync failed"))}return}
+        if(e.target.dataset.type==="paystub"){const data=Object.fromEntries(new FormData(e.target));const employee=state.contacts.find(item=>Number(item.id)===Number(data.employee_id));openPrintPreview(`Paystub - ${employee?.name||"Employee"} - ${data.pay_date}`,paystubDocument(e.target));return}
+        await addRecord(e.target);
+      });
       $("#backupBtn").addEventListener("click",()=>{
         const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
         const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=`vinebooks-backup-${today()}.json`; a.click(); URL.revokeObjectURL(url); notify("Backup downloaded.");
