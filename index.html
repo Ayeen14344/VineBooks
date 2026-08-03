@@ -233,8 +233,27 @@
     .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:13px }
     label { display:block; margin-bottom:14px }
     label span { display:block; margin-bottom:7px; color:#53605a; font-size:9px; font-weight:700 }
-    input,select { width:100%; height:43px; padding:0 12px; border:1px solid #d7dcd4; border-radius:9px; outline:0; color:var(--ink); background:#fff; font-size:11px }
-    input:focus,select:focus { border-color:var(--green2); box-shadow:0 0 0 3px rgba(30,93,74,.1) }
+    input,select,textarea { width:100%; height:43px; padding:0 12px; border:1px solid #d7dcd4; border-radius:9px; outline:0; color:var(--ink); background:#fff; font-size:11px }
+    textarea { min-height:100px; padding:11px 12px; line-height:1.5; resize:vertical }
+    input[type="file"] { height:auto; padding:10px; border-style:dashed; background:#f8faf7 }
+    input:focus,select:focus,textarea:focus { border-color:var(--green2); box-shadow:0 0 0 3px rgba(30,93,74,.1) }
+    .contact-private-grid { display:grid; grid-template-columns:1fr 1fr; gap:13px }
+    .contact-private-card { min-height:105px; padding:15px; border:1px solid var(--line); border-radius:10px; background:#f8faf7 }
+    .contact-private-card h4 { margin:0 0 8px; color:var(--green); font-size:10px; text-transform:uppercase }
+    .contact-private-card p { margin:0; color:#53605a; font-size:10px; line-height:1.6; white-space:pre-wrap }
+    .attachment-panel { margin:14px 0; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff }
+    .attachment-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 13px; background:#f2f4ef }
+    .attachment-head b { font-size:10px }
+    .attachment-head small { color:var(--muted); font-size:8px }
+    .attachment-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:10px; padding:10px 13px; border-top:1px solid #eceee9 }
+    .attachment-row:first-child { border-top:0 }
+    .attachment-name { min-width:0 }
+    .attachment-name b,.attachment-name small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    .attachment-name b { font-size:10px }
+    .attachment-name small { margin-top:3px; color:var(--muted); font-size:8px }
+    .attachment-action { padding:5px 7px; border:0; border-bottom:1px solid currentColor; color:var(--green2); background:transparent; font-size:8px; font-weight:800; cursor:pointer }
+    .attachment-action.delete { color:#a24d3a }
+    .upload-help { display:block; margin-top:6px; color:var(--muted); font-size:8px; line-height:1.5 }
     .line-items { margin:6px 0 16px; border:1px solid #d7dcd4; border-radius:12px; overflow:hidden; background:#fff }
     .line-items-head { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:12px 14px; border-bottom:1px solid var(--line); background:#f2f4ef }
     .line-items-head b { font-size:10px }
@@ -342,6 +361,9 @@
       .account-panel { padding:0 }
       .business-profile { grid-template-columns:1fr }
       .paystub-live-total { grid-template-columns:1fr }
+      .contact-private-grid { grid-template-columns:1fr }
+      .attachment-row { grid-template-columns:minmax(0,1fr) auto }
+      .attachment-row .delete { grid-column:2 }
     }
     @page { size:Letter; margin:.3in }
     @media print {
@@ -416,7 +438,7 @@
       const titleCase = value => value.charAt(0).toUpperCase()+value.slice(1);
 
       const seed = () => ({
-        schema_version:6,
+        schema_version:7,
         accounts:[
           {id:1,code:"1000",name:"Business Checking",type:"asset",normal_balance:"debit",balance_cents:0},
           {id:2,code:"1100",name:"Accounts Receivable",type:"asset",normal_balance:"debit",balance_cents:0},
@@ -455,6 +477,11 @@
         input.expenses=Array.isArray(input.expenses)?input.expenses:[];
         input.transactions=Array.isArray(input.transactions)?input.transactions:[];
         input.contacts=Array.isArray(input.contacts)?input.contacts:[];
+        input.contacts.forEach(person=>{
+          person.notes=String(person.notes||"");
+          person.bank_info=String(person.bank_info||"");
+          person.attachments=Array.isArray(person.attachments)?person.attachments:[];
+        });
         input.journals=Array.isArray(input.journals)?input.journals:[];
         input.print_profile={business_name:"",address:"",city_state_zip:"",email:"",phone:"",...(input.print_profile||{})};
         input.audit_log=Array.isArray(input.audit_log)?input.audit_log:[];
@@ -511,7 +538,7 @@
           entry.credit_account_id=firstCredit?.account_id||entry.credit_account_id;
           entry.basis=entry.basis||"accrual";
         });
-        input.schema_version=6;
+        input.schema_version=7;
         return input;
       }
 
@@ -692,7 +719,7 @@
         const { data,error }=await cloud.from("vinebooks_data").select("payload").eq("user_id",currentUser.id).maybeSingle();
         if(error) throw error;
         if(data?.payload && Array.isArray(data.payload.accounts)) {
-          const needsUpgrade=Number(data.payload.schema_version||0)<6;
+          const needsUpgrade=Number(data.payload.schema_version||0)<7;
           state=normalizeState(data.payload);
           if(needsUpgrade) await save();
           return false;
@@ -851,12 +878,79 @@
         ].sort((a,b)=>b.date.localeCompare(a.date));
       }
 
+      const formatFileSize=bytes=>{
+        const amount=Number(bytes)||0;
+        if(amount<1024)return amount+" B";
+        if(amount<1024*1024)return (amount/1024).toFixed(1)+" KB";
+        return (amount/(1024*1024)).toFixed(1)+" MB";
+      };
+
+      function contactAttachmentRows(person,allowDelete=false) {
+        const files=person?.attachments||[];
+        if(!files.length)return '<div class="empty" style="padding:16px">No files attached yet.</div>';
+        return files.map(file=>`<div class="attachment-row"><div class="attachment-name"><b>${esc(file.name)}</b><small>${esc(file.type||"File")} · ${formatFileSize(file.size)} · ${date(String(file.created_at||today()).slice(0,10))}</small></div><button type="button" class="attachment-action" data-download-contact-file="${esc(file.id)}" data-contact-id="${person.id}">Open</button>${allowDelete?`<button type="button" class="attachment-action delete" data-delete-contact-file="${esc(file.id)}" data-contact-id="${person.id}">Delete</button>`:""}</div>`).join("");
+      }
+
+      function validateContactFiles(files) {
+        const allowedExtensions=new Set(["pdf","xls","xlsx","png","jpg","jpeg","gif","webp"]);
+        if(files.length>8)throw new Error("Upload no more than 8 files at one time.");
+        files.forEach(file=>{
+          const extension=file.name.split(".").pop()?.toLowerCase();
+          if(!allowedExtensions.has(extension))throw new Error(`${file.name} is not a supported PDF, Excel, or image file.`);
+          if(file.size>10*1024*1024)throw new Error(`${file.name} is larger than the 10 MB limit.`);
+        });
+      }
+
+      async function uploadContactFiles(contactId,fileList) {
+        const files=[...fileList];
+        if(!files.length)return [];
+        if(!cloud||!currentUser)throw new Error("Sign in to upload contact files.");
+        validateContactFiles(files);
+        const uploaded=[];
+        try {
+          for(let index=0;index<files.length;index++){
+            const file=files[index];
+            const safeName=file.name.replace(/[^a-zA-Z0-9._-]+/g,"_").slice(-120)||`file-${index+1}`;
+            const fileId=String(id())+"-"+index;
+            const path=`${currentUser.id}/${contactId}/${fileId}-${safeName}`;
+            const {error}=await cloud.storage.from("contact-files").upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
+            if(error)throw error;
+            uploaded.push({id:fileId,name:file.name,path,type:file.type||"File",size:file.size,created_at:new Date().toISOString()});
+          }
+          return uploaded;
+        } catch(error) {
+          if(uploaded.length)await cloud.storage.from("contact-files").remove(uploaded.map(file=>file.path));
+          throw error;
+        }
+      }
+
+      async function openContactFile(contactId,fileId) {
+        const person=state.contacts.find(item=>Number(item.id)===Number(contactId));
+        const file=person?.attachments?.find(item=>String(item.id)===String(fileId));
+        if(!file)return notify("That file could not be found.");
+        const {data,error}=await cloud.storage.from("contact-files").createSignedUrl(file.path,60);
+        if(error||!data?.signedUrl)return notify("Could not open the file. Confirm that the contact-files Supabase setup was run.");
+        const link=document.createElement("a");link.href=data.signedUrl;link.target="_blank";link.rel="noopener";link.click();
+      }
+
+      async function deleteContactFile(contactId,fileId) {
+        const person=state.contacts.find(item=>Number(item.id)===Number(contactId));
+        const file=person?.attachments?.find(item=>String(item.id)===String(fileId));
+        if(!file)return;
+        const {error}=await cloud.storage.from("contact-files").remove([file.path]);
+        if(error)throw error;
+        person.attachments=person.attachments.filter(item=>String(item.id)!==String(fileId));
+        await save();
+        openForm("contact",{contactId:person.id});
+        notify("Contact file deleted.");
+      }
+
       function openContactActivity(contactId) {
         const person=state.contacts.find(item=>Number(item.id)===Number(contactId));if(!person)return;
         const activity=contactActivity(person);
         const invoiced=activity.filter(item=>item.kind==="invoice").reduce((sum,item)=>sum+item.amount,0);
         const spent=activity.filter(item=>item.kind==="expense").reduce((sum,item)=>sum+item.amount,0);
-        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal wide" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${esc(person.name)}</h2><p>${titleCase(person.type)} · Complete transaction history</p></div><button class="close" data-close>×</button></div><div style="padding:22px 24px"><div class="summary"><article class="card"><span class="card-label">Associated records</span><strong>${activity.length}</strong></article><article class="card"><span class="card-label">Invoices</span><strong>${cash(invoiced)}</strong></article><article class="card"><span class="card-label">Expenses</span><strong>${cash(spent)}</strong></article></div><div class="entry-lines">${activity.length?activity.map(item=>`<button class="activity-link-row" data-open-activity="${item.kind}" data-activity-id="${item.id}"><span class="activity-kind">${esc(item.kind)}</span><span><b>${esc(item.title)}</b><small>${date(item.date)} · ${esc(item.detail)}</small></span><b class="amount ${item.direction}">${item.direction==="out"?"−":item.direction==="in"?"+":""}${cash(item.amount,true)}</b></button>`).join(""):'<div class="empty">No associated transactions yet.</div>'}</div><div class="form-actions"><button class="secondary" data-edit-contact="${person.id}">Edit contact</button><button class="primary" data-close>Close</button></div></div></section></div>`;
+        $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal wide" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${esc(person.name)}</h2><p>${titleCase(person.type)} · Contact record and transaction history</p></div><button class="close" data-close>×</button></div><div style="padding:22px 24px"><div class="summary"><article class="card"><span class="card-label">Associated records</span><strong>${activity.length}</strong></article><article class="card"><span class="card-label">Invoices</span><strong>${cash(invoiced)}</strong></article><article class="card"><span class="card-label">Expenses</span><strong>${cash(spent)}</strong></article></div><div class="contact-private-grid"><section class="contact-private-card"><h4>Internal notes</h4><p>${esc(person.notes||"No notes saved.")}</p></section><section class="contact-private-card"><h4>Bank / payment information</h4><p>${esc(person.bank_info||"No bank or payment information saved.")}</p></section></div><div class="attachment-panel"><div class="attachment-head"><b>Files</b><small>${(person.attachments||[]).length} attachment${(person.attachments||[]).length===1?"":"s"}</small></div>${contactAttachmentRows(person,false)}</div><div class="entry-lines">${activity.length?activity.map(item=>`<button class="activity-link-row" data-open-activity="${item.kind}" data-activity-id="${item.id}"><span class="activity-kind">${esc(item.kind)}</span><span><b>${esc(item.title)}</b><small>${date(item.date)} · ${esc(item.detail)}</small></span><b class="amount ${item.direction}">${item.direction==="out"?"−":item.direction==="in"?"+":""}${cash(item.amount,true)}</b></button>`).join(""):'<div class="empty">No associated transactions yet.</div>'}</div><div class="form-actions"><button class="secondary" data-edit-contact="${person.id}">Edit contact / files</button><button class="primary" data-close>Close</button></div></div></section></div>`;
       }
 
       function contacts() {
@@ -868,8 +962,8 @@
           ${types.map(type=>`<button class="${contactFilter===type?"active":""}" data-contact-filter="${type}"><span class="contact-bubble">${type[0].toUpperCase()}</span><span><small>${type}s</small><b>${state.contacts.filter(item=>item.type===type).length}</b></span></button>`).join("")}
         </section>
         <section class="panel"><div class="panel-head"><div><p class="kicker">People & companies</p><h3>${contactFilter==="all"?"All contacts":titleCase(contactFilter)+"s"}</h3></div><button class="secondary" data-contact-filter="all">Show all</button></div>
-        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Company / role</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody>
-        ${items.map(person=>{const activityCount=contactActivity(person).length;return`<tr class="contact-row" tabindex="0" data-edit-contact="${person.id}"><td><div class="contact-name"><span class="contact-avatar">${esc(person.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase())}</span><b>${esc(person.name)}</b><button class="contact-activity-link" data-contact-activity="${person.id}">Transactions (${activityCount})</button>${person.type==="employee"?`<button class="contact-activity-link" data-open-paystub="${person.id}">Paystub</button>`:""}</div></td><td><span class="type-pill">${esc(person.type)}</span></td><td>${esc(person.company||person.role||"—")}</td><td>${esc(person.email||"—")}</td><td>${esc(person.phone||"—")}</td><td>${esc(person.status||"Active")}</td></tr>`}).join("")}
+        ${items.length?`<div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Company / role</th><th>Email</th><th>Phone</th><th>Files</th><th>Status</th></tr></thead><tbody>
+        ${items.map(person=>{const activityCount=contactActivity(person).length;return`<tr class="contact-row" tabindex="0" data-edit-contact="${person.id}"><td><div class="contact-name"><span class="contact-avatar">${esc(person.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase())}</span><b>${esc(person.name)}</b><button class="contact-activity-link" data-contact-activity="${person.id}">Transactions (${activityCount})</button>${person.type==="employee"?`<button class="contact-activity-link" data-open-paystub="${person.id}">Paystub</button>`:""}</div></td><td><span class="type-pill">${esc(person.type)}</span></td><td>${esc(person.company||person.role||"—")}</td><td>${esc(person.email||"—")}</td><td>${esc(person.phone||"—")}</td><td>${(person.attachments||[]).length}</td><td>${esc(person.status||"Active")}</td></tr>`}).join("")}
         </tbody></table></div>`:'<div class="empty">No contacts here yet. Add an employee, vendor, customer, or partner.</div>'}</section>`;
       }
 
@@ -1171,9 +1265,9 @@
         if(type==="contact") {
           const person=state.contacts.find(item=>Number(item.id)===Number(options.contactId));
           configs.contact[0]=person?"Update contact":"Add contact";
-          fields=`<input type="hidden" name="contact_id" value="${person?.id||""}"><div class="form-grid"><label><span>Contact type</span><select name="contact_type"><option value="employee" ${person?.type==="employee"?"selected":""}>Employee</option><option value="vendor" ${person?.type==="vendor"?"selected":""}>Vendor</option><option value="customer" ${person?.type==="customer"?"selected":""}>Customer</option><option value="partner" ${person?.type==="partner"?"selected":""}>Partner</option></select></label><label><span>Status</span><select name="status"><option ${person?.status!=="Inactive"?"selected":""}>Active</option><option ${person?.status==="Inactive"?"selected":""}>Inactive</option></select></label></div><label><span>Name</span><input name="name" value="${esc(person?.name||"")}" placeholder="Full name or company name" required autofocus></label><div class="form-grid"><label><span>Company</span><input name="company" value="${esc(person?.company||"")}" placeholder="Company name"></label><label><span>Role / title</span><input name="role" value="${esc(person?.role||"")}" placeholder="Role or title"></label><label><span>Email</span><input name="email" type="email" value="${esc(person?.email||"")}" placeholder="name@example.com"></label><label><span>Phone</span><input name="phone" value="${esc(person?.phone||"")}" placeholder="+1 555 000 0000"></label></div>`;
+          fields=`<input type="hidden" name="contact_id" value="${person?.id||""}"><div class="form-grid"><label><span>Contact type</span><select name="contact_type"><option value="employee" ${person?.type==="employee"?"selected":""}>Employee</option><option value="vendor" ${person?.type==="vendor"?"selected":""}>Vendor</option><option value="customer" ${person?.type==="customer"?"selected":""}>Customer</option><option value="partner" ${person?.type==="partner"?"selected":""}>Partner</option></select></label><label><span>Status</span><select name="status"><option ${person?.status!=="Inactive"?"selected":""}>Active</option><option ${person?.status==="Inactive"?"selected":""}>Inactive</option></select></label></div><label><span>Name</span><input name="name" value="${esc(person?.name||"")}" placeholder="Full name or company name" required autofocus></label><div class="form-grid"><label><span>Company</span><input name="company" value="${esc(person?.company||"")}" placeholder="Company name"></label><label><span>Role / title</span><input name="role" value="${esc(person?.role||"")}" placeholder="Role or title"></label><label><span>Email</span><input name="email" type="email" value="${esc(person?.email||"")}" placeholder="name@example.com"></label><label><span>Phone</span><input name="phone" value="${esc(person?.phone||"")}" placeholder="+1 555 000 0000"></label></div><div class="contact-private-grid"><label><span>Internal notes / other information</span><textarea name="notes" placeholder="Agreements, preferences, reminders, or other private notes">${esc(person?.notes||"")}</textarea></label><label><span>Bank / payment information</span><textarea name="bank_info" placeholder="Bank name, account name, routing or SWIFT details, payment instructions">${esc(person?.bank_info||"")}</textarea></label></div><div class="gaap-note">Bank information is sensitive. Store it only when authorized and limit access to this VineBooks account.</div><div class="attachment-panel"><div class="attachment-head"><b>Contact files</b><small>${(person?.attachments||[]).length} saved</small></div>${contactAttachmentRows(person||{id:"",attachments:[]},true)}</div><label><span>Add PDF, Excel, or image files</span><input name="contact_files" type="file" accept=".pdf,.xls,.xlsx,image/png,image/jpeg,image/gif,image/webp" multiple><small class="upload-help">Up to 8 files at once, maximum 10 MB each. Files are private and stored in Supabase.</small></label>`;
         }
-        const wide=["invoice","expense","journal"].includes(type);
+        const wide=["invoice","expense","journal","contact"].includes(type);
         $("#modalRoot").innerHTML=`<div class="modal-backdrop"><section class="modal ${wide?"wide":""}" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>${configs[type][0]}</h2><p>${configs[type][1]}</p></div><button class="close" data-close>×</button></div><form id="recordForm" data-type="${type}">${fields}<div class="form-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" type="submit" ${type==="journal"?"disabled":""}>${configs[type][0]}</button></div></form></section></div>`;
         updateFormTotals($("#recordForm"));
       }
@@ -1296,8 +1390,18 @@
         }
         if(type==="contact"){
           const contactId=Number(data.contact_id);
-          const record={id:contactId||id(),type:data.contact_type,name:data.name.trim(),company:data.company.trim(),role:data.role.trim(),email:data.email.trim(),phone:data.phone.trim(),status:data.status};
           const existingIndex=state.contacts.findIndex(item=>Number(item.id)===contactId);
+          const existing=existingIndex>=0?state.contacts[existingIndex]:null;
+          const record={id:contactId||id(),type:data.contact_type,name:data.name.trim(),company:data.company.trim(),role:data.role.trim(),email:data.email.trim(),phone:data.phone.trim(),status:data.status,notes:data.notes.trim(),bank_info:data.bank_info.trim(),attachments:[...(existing?.attachments||[])]};
+          const files=[...(form.elements.contact_files?.files||[])];
+          if(files.length){
+            try {
+              notify(`Uploading ${files.length} contact file${files.length===1?"":"s"}...`);
+              record.attachments.push(...await uploadContactFiles(record.id,files));
+            } catch(error) {
+              return notify("Files were not uploaded: "+(error.message||"upload failed"));
+            }
+          }
           if(existingIndex>=0)state.contacts[existingIndex]=record; else state.contacts.push(record);
         }
         try {
@@ -1412,6 +1516,10 @@
       });
       $("#modalRoot").addEventListener("click",async e=>{
         if(e.target.matches("[data-close]")||e.target.classList.contains("modal-backdrop")){$("#modalRoot").innerHTML="";return}
+        const downloadFile=e.target.closest("[data-download-contact-file]");
+        if(downloadFile){try{await openContactFile(downloadFile.dataset.contactId,downloadFile.dataset.downloadContactFile)}catch(error){notify("Could not open file: "+(error.message||"download failed"))}return}
+        const deleteFile=e.target.closest("[data-delete-contact-file]");
+        if(deleteFile&&confirm("Delete this file permanently from the contact record?")){try{await deleteContactFile(deleteFile.dataset.contactId,deleteFile.dataset.deleteContactFile)}catch(error){notify("Could not delete file: "+(error.message||"delete failed"))}return}
         const printDocument=e.target.closest("[data-print-document]");if(printDocument){printPendingDocument();return}
         const invoicePreview=e.target.closest("[data-preview-invoice]");if(invoicePreview){const invoice=state.invoices.find(item=>Number(item.id)===Number(invoicePreview.dataset.previewInvoice));if(invoice)openPrintPreview(`Invoice ${invoice.number}`,invoiceDocument(invoice));return}
         const paystubButton=e.target.closest("[data-open-paystub]");if(paystubButton){openPaystubForm(paystubButton.dataset.openPaystub);return}
